@@ -194,7 +194,19 @@
     return node;
   }
 
+  // Shown in screenshots only, where the palette is left out.
+  function renderLegend() {
+    const used = new Set(Array.from(days.querySelectorAll('.marked'), day => state.marks[day.dataset.id]).flat());
+    const tags = state.tags.filter(tag => used.has(tag.id));
+    byId('legend').replaceChildren(...(tags.length < 2 ? [] : tags).map(tag => {
+      const item = el('span');
+      item.append(swatch(tag.color), el('span', '', tagName(tag)));
+      return item;
+    }));
+  }
+
   function renderFooter() {
+    renderLegend();
     const count = days.querySelectorAll('.marked').length;
     byId('count').textContent = count + ' ngày';
     clear.disabled = !count && !undo;

@@ -37,7 +37,7 @@ Bấm **Chia sẻ**, chọn tháng đang xem hoặc toàn bộ lịch, rồi sao
 
 ## Chụp ảnh lịch
 
-Bấm nút máy ảnh ở góc dưới bên phải để chép ảnh PNG của lịch vào bộ nhớ tạm, rồi dán vào nơi cần chia sẻ. Ảnh luôn được cắt sát quanh tấm lịch, dù cửa sổ rộng hay hẹp. Ảnh chỉ gồm tên tháng, các ngày, dấu và bong bóng ghi chú đang hiện; thanh màu và các nút được bỏ đi. Ảnh có dòng chữ mờ “DayMark by luongic” ở chân ảnh. Hãy bấm **Ẩn ghi chú** trước nếu không muốn chia sẻ nội dung đó. Nếu trình duyệt không cho chép, ảnh được tải xuống thành `daymark.png`.
+Bấm nút máy ảnh ở góc dưới bên phải để chép ảnh PNG của lịch vào bộ nhớ tạm, rồi dán vào nơi cần chia sẻ. Ảnh luôn được cắt sát quanh tấm lịch, dù cửa sổ rộng hay hẹp. Ảnh chỉ gồm tên tháng, các ngày, dấu và bong bóng ghi chú đang hiện; thanh màu và các nút được bỏ đi. Khi tháng đó dùng từ hai màu, ảnh có thêm một dòng chú thích màu nhỏ dưới tên tháng. Ảnh có dòng chữ mờ “DayMark by luongic” ở chân ảnh. Hãy bấm **Ẩn ghi chú** trước nếu không muốn chia sẻ nội dung đó. Nếu trình duyệt không cho chép, ảnh được tải xuống thành `daymark.png`.
 
 ## Đưa lên Git
 
