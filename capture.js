@@ -1,4 +1,4 @@
-// Draws the page into a PNG and copies it. The page is cloned into an SVG image
+// Draws the calendar, framed closely, into a PNG and copies it. The page is cloned into an SVG image
 // with its styles and fonts embedded, so no library is needed. Safari loses the
 // background and misplaces box shadows in such images, so those go on the canvas.
 (() => {
@@ -37,23 +37,16 @@
     const meadow = new Image();
     meadow.src = './meadow.webp';
     await meadow.decode();
-    const {backgroundSize, backgroundPosition} = getComputedStyle(document.body, '::before');
-    let w = width, h = height;
-    if (backgroundSize.startsWith('cover')) {
-      const zoom = Math.max(width / meadow.naturalWidth, height / meadow.naturalHeight);
-      w = meadow.naturalWidth * zoom;
-      h = meadow.naturalHeight * zoom;
-    }
-    const x = backgroundPosition.startsWith('0%') ? 0 : (width - w) / 2;
-    context.drawImage(meadow, x, height - h, w, h);
+    const zoom = Math.max(width / meadow.naturalWidth, height / meadow.naturalHeight);
+    const w = meadow.naturalWidth * zoom;
+    const h = meadow.naturalHeight * zoom;
+    // Like the page: tall pictures show the flowers on the left.
+    context.drawImage(meadow, width > height ? (width - w) / 2 : 0, height - h, w, h);
   }
 
   // Same values as the .calendar box-shadow: offset, blur, spread, color.
-  function drawCardShadow(context, scale) {
-    const page = document.querySelector('main').getBoundingClientRect();
-    const card = document.querySelector('.calendar');
-    const box = card.getBoundingClientRect();
-    const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius);
+  function drawCardShadow(context, scale, box) {
+    const radius = parseFloat(getComputedStyle(document.querySelector('.calendar')).borderTopLeftRadius);
     for (const [offset, blur, spread, color] of [[25, 45, -11, '#12375442'], [10, 20, -6, '#2640642b']]) {
       context.save();
       // Canvas shadows ignore the scale, unlike shapes.
@@ -62,7 +55,7 @@
       context.shadowOffsetY = offset * scale;
       context.fillStyle = '#fff';
       context.beginPath();
-      context.roundRect(box.left - page.left - spread, box.top - page.top - spread, box.width + 2 * spread, box.height + 2 * spread, radius);
+      context.roundRect(box.left - spread, box.top - spread, box.width + 2 * spread, box.height + 2 * spread, radius);
       context.fill();
       context.restore();
     }
@@ -90,7 +83,6 @@
     return image.decode().then(() => image);
   }
 
-  // Sits in the strip below the calendar, which is at least 29px tall.
   async function drawWatermark(context, scale, width, height) {
     const font = '700 13px Nunito';
     await document.fonts.load(font).catch(() => {});
@@ -101,7 +93,7 @@
     context.shadowColor = '#12304d80';
     context.shadowBlur = 3 * scale;
     context.fillStyle = '#ffffffb8';
-    context.fillText('DayMark by luongic', width / 2, height - 10);
+    context.fillText('DayMark by luongic', width / 2, height - 14);
     context.restore();
   }
 
@@ -111,20 +103,33 @@
     const width = document.documentElement.clientWidth;
     const height = window.innerHeight;
     const fullHeight = Math.max(height, Math.ceil(document.querySelector('main').getBoundingClientRect().height));
-    const scale = Math.min(2, Math.max(1, Math.round(devicePixelRatio)));
+    const page = document.querySelector('main').getBoundingClientRect();
+    const card = document.querySelector('.calendar').getBoundingClientRect();
+    const box = {left:card.left - page.left, top:card.top - page.top, width:card.width, height:card.height};
+    // The frame follows the calendar, so a wide window adds no empty scenery.
+    const marginY = Math.round(box.width * .19);
+    const marginX = box.width < 600 ? Math.round(box.width * .07) : marginY;
+    const frame = {
+      left:Math.round(box.left) - marginX, top:Math.round(box.top) - marginY,
+      width:Math.round(box.width) + 2 * marginX, height:Math.round(box.height) + 2 * marginY
+    };
+    const scale = 2;
     const canvas = document.createElement('canvas');
-    canvas.width = width * scale;
-    canvas.height = fullHeight * scale;
+    canvas.width = frame.width * scale;
+    canvas.height = frame.height * scale;
     const context = canvas.getContext('2d');
     context.scale(scale, scale);
-    await drawBackdrop(context, width, fullHeight);
-    drawCardShadow(context, scale);
+    await drawBackdrop(context, frame.width, frame.height);
+    context.save();
+    context.translate(-frame.left, -frame.top);
+    drawCardShadow(context, scale, box);
     // Each slice keeps the window's size so that media queries and svh still match.
     for (let top = 0; top < fullHeight; top += height) {
       const image = await pageImage(css, width, height, fullHeight, top);
       context.drawImage(image, 0, top, width, height);
     }
-    await drawWatermark(context, scale, width, fullHeight);
+    context.restore();
+    await drawWatermark(context, scale, frame.width, frame.height);
     return new Promise((resolve, reject) => {
       canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Cannot create PNG')), 'image/png');
     });
