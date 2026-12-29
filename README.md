@@ -1,5 +1,7 @@
 # DayMark
 
+**Dùng ngay:** [luongic.github.io/daymark](https://luongic.github.io/daymark/)
+
 Lịch tháng bằng tiếng Việt để đánh dấu nhiều ngày theo màu và đọc ghi chú ngay trên lịch. DayMark chạy bằng HTML, CSS và JavaScript thuần. Toàn bộ hình ảnh và phông chữ đi kèm mã nguồn.
 
 ## Chạy trên máy
