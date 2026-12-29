@@ -258,7 +258,6 @@
   const noteViews = ['full', 'line', 'label', 'icon'];
   const noteViewDialog = byId('note-view');
   const noteViewButtons = [...document.querySelectorAll('#note-view-list button')];
-  const phone = matchMedia('(max-width:650px), (pointer:coarse) and (max-height:500px)');
   let chosenView = null;
   try {
     chosenView = localStorage.getItem(noteViewKey);
@@ -266,13 +265,8 @@
     // The default view is used.
   }
   let entries = [];
-  // Bubbles cover too many days on a phone, so notes start as icons there. In a
-  // shared calendar they start as labels, so the reader sees that notes exist.
-  function noteView() {
-    if (noteViews.includes(chosenView)) return chosenView;
-    if (!phone.matches) return 'full';
-    return viewing ? 'label' : 'icon';
-  }
+  // Labels are the default because they never cover another day.
+  const noteView = () => noteViews.includes(chosenView) ? chosenView : 'label';
   function syncNoteView() {
     const view = noteView();
     byId('note-tip').hidden = viewing || entries.length > 0;
@@ -293,7 +287,6 @@
     syncNoteView();
     noteViewDialog.close();
   });
-  phone.addEventListener('change', syncNoteView);
 
   function overlap(a, b, margin = 0) {
     const dx = Math.min(a.x+a.w, b.x+b.w+margin) - Math.max(a.x, b.x-margin);

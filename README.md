@@ -21,10 +21,10 @@ Mở [DayMark trên máy](http://127.0.0.1:8000/) và nhấn `Ctrl+C` trong Term
 - Để thêm nhãn thứ hai cho cùng một ngày, chọn màu khác rồi bấm vào ngày đó. Mỗi ngày chỉ được tính một lần.
 - Nhấp chuột phải hoặc nhấn giữ một ngày để viết ghi chú. Bấm bong bóng để đọc và sửa.
 - Bấm **Kiểu ghi chú** ở chân lịch để chọn cách hiện ghi chú. Nút này có khi tháng đang xem có ghi chú, và lựa chọn được nhớ trong trình duyệt.
-  - **Đầy đủ**: bong bóng hiện hết nội dung. Đây là kiểu mặc định trên máy tính.
+  - **Đầy đủ**: bong bóng hiện hết nội dung.
   - **Một dòng**: bong bóng nhỏ, nội dung dài được rút gọn.
-  - **Dưới ngày**: nhãn nhỏ nằm trong ô của ngày, không che ngày khác.
-  - **Biểu tượng**: ẩn nội dung, chỉ hiện một biểu tượng nhỏ. Đây là kiểu mặc định trên điện thoại. Chạm biểu tượng hoặc nhấn giữ ngày để đọc và sửa.
+  - **Dưới ngày**: nhãn nhỏ nằm trong ô của ngày, không che ngày khác. Đây là kiểu mặc định.
+  - **Biểu tượng**: ẩn nội dung, chỉ hiện một biểu tượng nhỏ. Chạm biểu tượng hoặc nhấn giữ ngày để đọc và sửa.
 - Ở hai kiểu rút gọn, `+1` nghĩa là ngày đó còn một ghi chú nữa. Rê chuột để đọc nhanh, hoặc bấm để mở.
 - Nội dung đang viết hoặc đang sửa được giữ làm bản nháp khi đóng hộp thoại hay tải lại trang. Mở lại ngày đó để viết tiếp, hoặc bấm **Hủy sửa** để bỏ phần đang sửa.
 - **Xóa dấu** áp dụng cho tháng đang xem và giữ nguyên ghi chú. Bấm **Hoàn tác** trong 7 giây để khôi phục các dấu vừa xóa. Bạn vẫn hoàn tác được sau khi chuyển tháng, và lịch sẽ quay về tháng vừa khôi phục. Đánh dấu một ngày hoặc xóa một màu trong lúc chờ sẽ kết thúc lượt hoàn tác.
