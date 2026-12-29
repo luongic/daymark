@@ -23,6 +23,20 @@ Mở [DayMark trên máy](http://127.0.0.1:8000/) và nhấn `Ctrl+C` trong Term
 - **Xóa dấu** áp dụng cho tháng đang xem và giữ nguyên ghi chú. Bấm **Hoàn tác** trong 7 giây để khôi phục các dấu vừa xóa. Bạn vẫn hoàn tác được sau khi chuyển tháng, và lịch sẽ quay về tháng vừa khôi phục. Đánh dấu một ngày hoặc xóa một màu trong lúc chờ sẽ kết thúc lượt hoàn tác.
 - Khi đang chọn một ngày bằng bàn phím, dùng các phím mũi tên để di chuyển, phím cách để đánh dấu và `Shift+F10` để ghi chú.
 
+## Chia sẻ lịch
+
+Bấm **Chia sẻ**, chọn tháng đang xem hoặc toàn bộ lịch, rồi sao chép link để gửi. Ghi chú chỉ được kèm theo khi bạn bật **Kèm ghi chú**.
+
+- Người nhận xem lịch ở chế độ chỉ xem. Lịch của họ giữ nguyên cho đến khi họ bấm **Thêm vào lịch của tôi**, và khi đó dữ liệu được gộp thêm chứ không ghi đè.
+- Link là bản chụp tại lúc tạo. Khi lịch thay đổi, hãy gửi link mới.
+- Dữ liệu nằm ngay trong link, sau dấu `#`, và không được mã hóa. Trình duyệt không gửi phần này lên máy chủ, nhưng ai có link đều đọc được và link đã gửi không thu hồi được.
+- Link dài có thể bị một số ứng dụng cắt mất. DayMark báo khi link vượt 2.000 ký tự.
+- Link tạo từ `127.0.0.1` chỉ mở được trên chính máy đó. Hãy tạo link từ trang đã đưa lên web.
+
+## Chụp ảnh lịch
+
+Bấm nút máy ảnh ở góc dưới bên phải để chép ảnh PNG của lịch vào bộ nhớ tạm, rồi dán vào nơi cần chia sẻ. Ảnh gồm mọi thứ đang hiện trên lịch, kể cả bong bóng ghi chú. Hãy bấm **Ẩn ghi chú** trước nếu không muốn chia sẻ nội dung đó. Nếu trình duyệt không cho chép, ảnh được tải xuống thành `daymark.png`.
+
 ## Đưa lên Git
 
 Tạo một kho Git trống tên `daymark` trên dịch vụ bạn dùng. Trong thư mục chứa `index.html`, chạy các lệnh sau để tạo commit đầu tiên.
@@ -57,7 +71,9 @@ Mã nguồn giữ các khóa `dau-ngay:calendar:v2` và `dau-ngay:marks:v1` đ�
 | Tệp | Nội dung |
 | --- | --- |
 | `index.html` | Giao diện, hộp thoại và các biểu tượng tương tác |
-| `calendar.js` | Lịch, đánh dấu, nhãn màu, ghi chú và lưu trữ |
+| `calendar.js` | Lịch, đánh dấu, nhãn màu, ghi chú, lưu trữ và chế độ chỉ xem |
+| `share.js` | Đóng gói lịch vào link chia sẻ và kiểm tra link khi mở |
+| `capture.js` | Chụp lịch thành ảnh PNG và chép vào bộ nhớ tạm |
 | `calendar.css` | Bố cục lịch, ngày và kiểu chữ |
 | `tools.css` | Bảng màu, hộp thoại và bong bóng nổi |
 | `meadow.webp` | Ảnh nền |

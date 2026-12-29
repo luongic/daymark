@@ -1,0 +1,146 @@
+// Draws the page into a PNG and copies it. The page is cloned into an SVG image
+// with its styles and fonts embedded, so no library is needed. Safari loses the
+// background and misplaces box shadows in such images, so those go on the canvas.
+(() => {
+  'use strict';
+  const button = document.getElementById('capture');
+  const message = document.getElementById('capture-message');
+  const svgNS = 'http://www.w3.org/2000/svg';
+  let styles;
+  let messageTimer;
+
+  async function load(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Cannot load ' + url);
+    return response;
+  }
+  async function dataUrl(url) {
+    const blob = await (await load(url)).blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function readStyles() {
+    const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')];
+    let css = (await Promise.all(sheets.map(async link => (await load(link.href)).text()))).join('\n');
+    css = css.replaceAll("url('./meadow.webp')", 'none');
+    const files = [...new Set(Array.from(css.matchAll(/url\('([^']+)'\)/g), match => match[1]))];
+    const embedded = await Promise.all(files.map(file => dataUrl(new URL(file, document.baseURI))));
+    files.forEach((file, i) => { css = css.replaceAll("url('" + file + "')", "url('" + embedded[i] + "')"); });
+    return css + '\n:root{background:none}body::before{display:none}*,*::before,*::after{animation:none!important;transition:none!important;box-shadow:none!important}';
+  }
+
+  async function drawBackdrop(context, width, height) {
+    const meadow = new Image();
+    meadow.src = './meadow.webp';
+    await meadow.decode();
+    const {backgroundSize, backgroundPosition} = getComputedStyle(document.body, '::before');
+    let w = width, h = height;
+    if (backgroundSize.startsWith('cover')) {
+      const zoom = Math.max(width / meadow.naturalWidth, height / meadow.naturalHeight);
+      w = meadow.naturalWidth * zoom;
+      h = meadow.naturalHeight * zoom;
+    }
+    const x = backgroundPosition.startsWith('0%') ? 0 : (width - w) / 2;
+    context.drawImage(meadow, x, height - h, w, h);
+  }
+
+  // Same values as the .calendar box-shadow: offset, blur, spread, color.
+  function drawCardShadow(context, scale) {
+    const page = document.querySelector('main').getBoundingClientRect();
+    const card = document.querySelector('.calendar');
+    const box = card.getBoundingClientRect();
+    const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius);
+    for (const [offset, blur, spread, color] of [[25, 45, -11, '#12375442'], [10, 20, -6, '#2640642b']]) {
+      context.save();
+      // Canvas shadows ignore the scale, unlike shapes.
+      context.shadowColor = color;
+      context.shadowBlur = blur * scale;
+      context.shadowOffsetY = offset * scale;
+      context.fillStyle = '#fff';
+      context.beginPath();
+      context.roundRect(box.left - page.left - spread, box.top - page.top - spread, box.width + 2 * spread, box.height + 2 * spread, radius);
+      context.fill();
+      context.restore();
+    }
+  }
+
+  function pageImage(css, width, height, fullHeight, top) {
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('width', width);
+    svg.setAttribute('height', height);
+    svg.style.fontSize = getComputedStyle(document.documentElement).fontSize;
+    const style = document.createElementNS(svgNS, 'style');
+    style.textContent = css;
+    const frame = document.createElementNS(svgNS, 'foreignObject');
+    for (const [name, value] of Object.entries({x:0, y:-top, width, height:fullHeight})) frame.setAttribute(name, value);
+    const body = document.createElement('body');
+    body.className = document.body.className;
+    body.style.height = fullHeight + 'px';
+    body.append(document.querySelector('main').cloneNode(true), document.querySelector('.symbols').cloneNode(true));
+    // A clone inside an image runs no scripts, so <noscript> would show up.
+    for (const node of body.querySelectorAll('noscript, #share-message')) node.remove();
+    frame.append(body);
+    svg.append(style, frame);
+    const image = new Image();
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    return image.decode().then(() => image);
+  }
+
+  async function capture() {
+    styles ??= readStyles().catch(error => { styles = null; throw error; });
+    const css = await styles;
+    const width = document.documentElement.clientWidth;
+    const height = window.innerHeight;
+    const fullHeight = Math.max(height, Math.ceil(document.querySelector('main').getBoundingClientRect().height));
+    const scale = Math.min(2, Math.max(1, Math.round(devicePixelRatio)));
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = fullHeight * scale;
+    const context = canvas.getContext('2d');
+    context.scale(scale, scale);
+    await drawBackdrop(context, width, fullHeight);
+    drawCardShadow(context, scale);
+    // Each slice keeps the window's size so that media queries and svh still match.
+    for (let top = 0; top < fullHeight; top += height) {
+      const image = await pageImage(css, width, height, fullHeight, top);
+      context.drawImage(image, 0, top, width, height);
+    }
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Cannot create PNG')), 'image/png');
+    });
+  }
+
+  function say(text) {
+    clearTimeout(messageTimer);
+    message.textContent = text;
+    messageTimer = setTimeout(() => { message.textContent = ''; }, 5000);
+  }
+
+  button.addEventListener('click', async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    const picture = capture();
+    try {
+      // Safari only accepts a clipboard write started directly by the click.
+      await navigator.clipboard.write([new ClipboardItem({'image/png':picture})]);
+      say('Đã chép ảnh. Hãy dán vào nơi bạn muốn chia sẻ.');
+    } catch {
+      try {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(await picture);
+        link.download = 'daymark.png';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        say('Trình duyệt không cho chép ảnh nên ảnh được tải xuống.');
+      } catch {
+        say('Không chụp được ảnh. Hãy tải lại trang rồi thử lại.');
+      }
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();

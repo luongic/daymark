@@ -106,7 +106,8 @@ main{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:675px){
   footer{display:grid;grid-template-columns:1fr auto;min-height:4.9rem;padding:.28rem .2rem .85rem}
-  .tip{grid-row:2;grid-column:1/-1;justify-content:center;font-size:.85rem}
+  .tip{grid-row:2;grid-column:1;justify-self:start;font-size:.85rem}
+  #share{grid-row:2;grid-column:2;justify-self:end}
   .tip svg{width:1.05rem;height:1.05rem}
   .toolbar{gap:.5rem}
   #palette{gap:.38rem;max-height:5.56rem}
@@ -426,6 +427,69 @@ input::placeholder,textarea::placeholder{color:#748398;opacity:1}
 }
 @media(max-width:380px){
   .compact-palette .tag-name{max-width:22vw}
+}
+
+/* Sharing */
+#share{
+  min-height:44px;gap:.4em;padding:0 .7rem;border-radius:.75rem;
+  font-weight:700;color:var(--muted);
+}
+#share svg{width:1.22em;height:1.22em;stroke-width:1.85}
+@media(hover:hover){#share:hover{background:#edf5ff;color:var(--blue)}}
+@media(min-width:676px){footer{gap:.4rem}}
+@media(min-width:676px) and (max-height:860px){#share span{display:none}}
+@media(max-width:675px){#share{margin-right:-.7rem}}
+#shared-banner{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem .8rem;
+  margin:0 0 .8rem;padding:.6rem .7rem .6rem 1rem;border-radius:1rem;
+  background:#edf5ff;color:#31517c;font-size:.94rem;
+}
+#shared-banner>div{display:flex;flex-wrap:wrap;gap:.35rem}
+#shared-banner button{min-height:2.5rem;padding:0 .85rem;border-radius:.8rem;font-weight:700}
+@media(max-width:480px){
+  #shared-banner{padding:.6rem .7rem;font-size:.88rem;gap:.3rem}
+  #shared-banner>p{padding-left:.2rem}
+  #shared-banner button{padding:0 .6rem}
+}
+#share-message:not(:empty){margin:0 0 .7rem;color:#31517c;font-size:.92rem}
+.hint{color:#5a6c84;font-size:.9rem;margin-top:.8rem}
+.hint:empty{display:none}
+.options{display:grid;gap:.1rem}
+.options>label{
+  display:flex;align-items:center;gap:.6rem;min-height:2.5rem;margin:0;
+  font-weight:400;font-size:1rem;cursor:pointer;
+}
+.options input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--blue)}
+.options .with-notes{border-top:1px solid var(--rule);margin-top:.3rem;padding-top:.3rem}
+.options label:has(:disabled){color:#8794a6;cursor:default}
+#share-link{text-overflow:ellipsis;font-size:.9rem}
+.primary:disabled{background:#a3bddf}
+.cancel:disabled{color:#92a0b3}
+.viewing #read-error{display:none}
+.viewing .day:not(.has-notes){cursor:default}
+@media(hover:hover){.viewing .day:not(.marked):hover::before{background:none}}
+
+.capture{
+  position:fixed;z-index:2;display:flex;flex-direction:row-reverse;align-items:center;gap:.6rem;
+  right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));
+  max-width:calc(100vw - 2rem);pointer-events:none;
+}
+#capture{
+  pointer-events:auto;flex:none;width:2.9rem;height:2.9rem;border-radius:50%;
+  background:#fff;color:#34557f;box-shadow:0 4px 14px #12375447,0 1px 3px #12375433;
+}
+#capture svg{width:1.45rem;height:1.45rem;stroke-width:1.85}
+#capture:disabled{color:#92a0b3;cursor:progress}
+@media(hover:hover){#capture:enabled:hover{background:#edf5ff;color:var(--blue)}}
+#capture-message:not(:empty){
+  padding:.55rem .9rem;border-radius:.9rem;background:#fff;
+  font-size:.92rem;box-shadow:0 4px 14px #12375447;
+}
+/* The sheet nearly fills a narrow window: the button sits below it, not over it. */
+@media(max-width:900px){
+  body{position:relative}
+  .capture{position:absolute}
+  main{padding-bottom:calc(4.9rem + env(safe-area-inset-bottom))}
 }
 
 header .toolbar.solo {margin:0 .5rem 0 auto}

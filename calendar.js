@@ -5,6 +5,7 @@
   const clear = byId('clear');
   const storageError = byId('storage');
   const readError = byId('read-error');
+  const shareMessage = byId('share-message');
   const template = byId('date-button');
   const picker = byId('picker');
   const hex = byId('hex');
@@ -42,6 +43,7 @@
   let current = startOf(today);
   let tabDay = today.getDate();
   let unreadable = null;
+  let viewing = false; // True while state holds someone else's shared calendar.
   let state = readState();
   let undo = null;
   let undoTimer;
@@ -116,6 +118,7 @@
   }
 
   function writeState() {
+    if (viewing) return false;
     try {
       // Copy unreadable data aside first. If that fails, the original stays put.
       if (unreadable !== null) {
@@ -128,6 +131,7 @@
       storageError.hidden = false;
     }
     byId('chat-error').hidden = storageError.hidden;
+    return storageError.hidden;
   }
 
   function readDrafts() {
@@ -211,7 +215,8 @@
     const messages = notesFor(date);
     const labels = tags.map(tagName);
     const active = tags.some(t => t.id === state.active);
-    button.setAttribute('aria-pressed', String(active));
+    if (viewing) button.removeAttribute('aria-pressed');
+    else button.setAttribute('aria-pressed', String(active));
     button.classList.toggle('marked', tags.length > 0);
     button.classList.toggle('ink', animate && tags.length === 1);
     button.classList.toggle('has-notes', !!messages.length);
@@ -238,7 +243,7 @@
   let showBubbles = !phone.matches;
   let entries = [];
   function syncVisibility() {
-    byId('note-tip').hidden = entries.length > 0;
+    byId('note-tip').hidden = viewing || entries.length > 0;
     visibility.hidden = !entries.length;
     layer.hidden = !showBubbles;
     days.classList.toggle('folded', !showBubbles);
@@ -350,6 +355,7 @@
   }
 
   function toggleMark(button, tagId) {
+    shareMessage.textContent = '';
     forgetUndo();
     const date = button.dataset.id;
     const ids = new Set(state.marks[date]);
@@ -392,7 +398,7 @@
       button.querySelector('.digit').textContent = n;
       button.style.setProperty('--turn', ((n * 13 + month * 7) % 25 - 12) + 'deg');
       button.dataset.label = weekday[date.getDay()] + ', ngày ' + n + ' tháng ' + (month + 1) + ' năm ' + year;
-      button.setAttribute('aria-keyshortcuts','Shift+F10');
+      if (!viewing) button.setAttribute('aria-keyshortcuts','Shift+F10');
       if (button.dataset.id === idFor(today)) button.setAttribute('aria-current', 'date');
       if (n === tabDay) button.tabIndex = 0;
       markButton(button);
@@ -503,6 +509,22 @@
   function renderPalette(reveal = false) {
     const frag = document.createDocumentFragment();
     const toolbar = palette.parentElement;
+    if (viewing) {
+      // A plain legend: nothing here can be selected or edited.
+      const used = new Set(Object.values(state.marks).flat());
+      const legend = state.tags.filter(tag => used.has(tag.id));
+      toolbar.classList.remove('solo', 'compact-palette');
+      toolbar.hidden = !legend.length;
+      palette.hidden = false;
+      palette.replaceChildren(...legend.map(tag => {
+        const label = el('span', 'chat-tag');
+        label.append(swatch(tag.color), document.createTextNode(tagName(tag)));
+        return label;
+      }));
+      document.querySelector('header').after(toolbar);
+      return;
+    }
+    toolbar.hidden = false;
     const solo = state.tags.length === 1;
     toolbar.classList.toggle('compact-palette', state.tags.length < 3);
     toolbar.classList.toggle('solo', solo);
@@ -674,6 +696,7 @@
     const button = event.target.closest('.day');
     if (!button || notes.open || (preventTap === button && event.detail)) return;
     setTabDay(button);
+    if (viewing) return openNotes(button);
     if (event.target.closest('.note-flag') || event.ctrlKey) return openNotes(button);
     toggleMark(button, state.active);
   });
@@ -805,7 +828,8 @@
           });
         }, 'remove')
       );
-      line.append(card,meta);
+      line.append(card);
+      if (!viewing) line.append(meta);
       frag.append(line);
     });
     thread.replaceChildren(frag);
@@ -813,14 +837,16 @@
   }
 
   function openNotes(button) {
-    if (notes.open) return;
+    if (notes.open || (viewing && !notesFor(button.dataset.id).length)) return;
     noteAnchor = button;
     setTabDay(button);
     noteDay = button.dataset.id;
     byId('which-day').textContent = button.dataset.label.replace(', ngày ', ', ');
     byId('chat-error').hidden = storageError.hidden;
+    byId('compose').hidden = viewing;
+    byId('editing').hidden = true;
     notes.showModal();
-    startEditing(notesFor(noteDay).find(n => drafts.has(n.id)));
+    if (!viewing) startEditing(notesFor(noteDay).find(n => drafts.has(n.id)));
     renderThread(true);
     positionNotes();
   }
@@ -854,6 +880,177 @@
     renderThread(!wasEditing);
   });
 
+  // Sharing: a snapshot travels inside the link, so no server is involved.
+  const sharing = byId('sharing');
+  const shareLink = byId('share-link');
+  const shareCopy = byId('share-copy');
+  const shareSend = byId('share-send');
+  const guide = byId('guide').textContent;
+  const longLink = 2000;
+  let shareRun = 0;
+  let copiedTimer;
+
+  function snapshot(wholeCalendar, withNotes) {
+    const month = idFor(current).slice(0, 7);
+    const inScope = ([date, list]) => list.length && (wholeCalendar || date.startsWith(month));
+    const marks = Object.fromEntries(Object.entries(state.marks).filter(inScope));
+    const messages = Object.entries(state.notes).filter(inScope);
+    const used = new Set(Object.values(marks).flat());
+    return {
+      month, marks,
+      tags: state.tags.filter(tag => used.has(tag.id)),
+      notes: withNotes ? Object.fromEntries(messages.map(([date, list]) => [date, list.map(n => n.text)])) : {},
+      noteCount: messages.reduce((sum, [, list]) => sum + list.length, 0)
+    };
+  }
+
+  async function updateShareLink() {
+    const run = ++shareRun;
+    const withNotes = byId('share-notes');
+    const data = snapshot(!byId('scope-month').checked, withNotes.checked);
+    withNotes.disabled = !data.noteCount;
+    byId('share-notes-label').textContent = 'Kèm ghi chú (' + data.noteCount + ')';
+    const empty = !Object.keys(data.marks).length && !Object.keys(data.notes).length;
+    clearTimeout(copiedTimer);
+    shareCopy.textContent = 'Sao chép link';
+    shareCopy.disabled = shareSend.disabled = true;
+    shareLink.value = '';
+    if (empty) {
+      byId('share-hint').textContent = 'Chưa có ngày nào được đánh dấu trong phần này.';
+      return;
+    }
+    const hash = await DayMarkShare.encode(data);
+    if (run !== shareRun) return;
+    shareLink.value = location.href.split(/[?#]/)[0] + hash;
+    shareCopy.disabled = shareSend.disabled = false;
+    const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    byId('share-hint').textContent = local
+      ? 'Bạn đang chạy DayMark trên máy này nên người khác không mở được link. Hãy tạo link từ trang DayMark trên web.'
+      : shareLink.value.length > longLink
+        ? 'Link khá dài (' + shareLink.value.length + ' ký tự), một số ứng dụng có thể cắt mất. Hãy thử bỏ ghi chú hoặc chỉ chia sẻ một tháng.'
+        : '';
+  }
+
+  byId('share').addEventListener('click', () => {
+    byId('scope-month').checked = true;
+    byId('share-notes').checked = false;
+    byId('scope-month-label').textContent = 'Tháng ' + (current.getMonth() + 1) + ' năm ' + current.getFullYear();
+    shareSend.hidden = !navigator.share;
+    updateShareLink();
+    sharing.showModal();
+  });
+  byId('share-options').addEventListener('change', updateShareLink);
+  shareLink.addEventListener('focus', () => shareLink.select());
+  shareCopy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareLink.value);
+      shareCopy.textContent = 'Đã sao chép';
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => { shareCopy.textContent = 'Sao chép link'; }, 2500);
+    } catch {
+      shareLink.focus();
+      shareLink.select();
+      byId('share-hint').textContent = 'Trình duyệt chặn sao chép tự động. Link đã được chọn sẵn, hãy sao chép thủ công.';
+    }
+  });
+  shareSend.addEventListener('click', () => {
+    // Closing the system share sheet rejects the promise; there is nothing to fix.
+    navigator.share({title:'Lịch DayMark', url:shareLink.value}).catch(() => {});
+  });
+
+  function setViewing(value, month) {
+    viewing = value;
+    document.body.classList.toggle('viewing', viewing);
+    document.title = viewing ? 'Lịch được chia sẻ · DayMark' : 'DayMark';
+    byId('shared-banner').hidden = !viewing;
+    byId('guide').textContent = viewing
+      ? 'Lịch chỉ xem. Dùng phím mũi tên để di chuyển, phím cách để đọc ghi chú của ngày.'
+      : guide;
+    for (const id of ['add-color', 'share', 'clear']) byId(id).hidden = viewing;
+    renderPalette();
+    show(month);
+  }
+
+  const dropShareHash = () => history.replaceState(null, '', location.pathname + location.search);
+  const sharedMonth = () => isSameMonth(current, today) ? today : current;
+
+  function leaveShared(month = today) {
+    dropShareHash();
+    viewing = false;
+    state = readState();
+    setViewing(false, month);
+  }
+
+  async function openShared() {
+    const hash = location.hash;
+    if (!hash.startsWith(DayMarkShare.prefix)) {
+      if (viewing) leaveShared();
+      return;
+    }
+    let data = null;
+    try {
+      data = await DayMarkShare.decode(hash);
+    } catch {
+      // Reported below.
+    }
+    if (location.hash !== hash) return;
+    if (!data) {
+      if (viewing) leaveShared();
+      else dropShareHash();
+      shareMessage.textContent = 'Không mở được link chia sẻ. Link có thể bị cắt mất một phần, hãy nhờ người gửi chia sẻ lại.';
+      return;
+    }
+    // The draft of an open edit is already saved; keep it tied to its own note.
+    editingId = null;
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    forgetUndo();
+    shareMessage.textContent = '';
+    const tags = data.tags.length ? data.tags : defaults.map(tag => ({...tag}));
+    const texts = Object.entries(data.notes).map(([date, list]) => [date, list.map(text => ({id:uid(), text}))]);
+    state = {tags, marks:data.marks, notes:Object.fromEntries(texts), active:tags[0].id};
+    const [year, month] = data.month.split('-').map(Number);
+    current = new Date(year, month - 1, 1);
+    setViewing(true, sharedMonth());
+  }
+
+  byId('shared-leave').addEventListener('click', () => leaveShared());
+  byId('shared-add').addEventListener('click', () => {
+    const incoming = state;
+    viewing = false;
+    state = readState();
+    const changed = new Set();
+    const ownIds = new Map();
+    for (const [date, ids] of Object.entries(incoming.marks)) {
+      const own = new Set(state.marks[date]);
+      const before = own.size;
+      for (const id of ids) {
+        if (!ownIds.has(id)) {
+          const tag = incoming.tags.find(t => t.id === id);
+          let match = state.tags.find(t => t.color.toLowerCase() === tag.color.toLowerCase() && tagName(t) === tagName(tag));
+          if (!match) state.tags.push(match = {...tag, id:uid()});
+          ownIds.set(id, match.id);
+        }
+        own.add(ownIds.get(id));
+      }
+      if (own.size > before) changed.add(date);
+      state.marks[date] = [...own];
+    }
+    for (const [date, list] of Object.entries(incoming.notes)) {
+      for (const {text} of list) {
+        if (notesFor(date).some(n => n.text === text)) continue;
+        (state.notes[date] ??= []).push({id:uid(), text, at:Date.now()});
+        changed.add(date);
+      }
+    }
+    const saved = !changed.size || writeState();
+    dropShareHash();
+    setViewing(false, sharedMonth());
+    shareMessage.textContent = !saved ? '' : changed.size
+      ? 'Đã thêm ' + changed.size + ' ngày vào lịch của bạn.'
+      : 'Lịch của bạn đã có sẵn các ngày này.';
+  });
+  window.addEventListener('hashchange', openShared);
+
   for (const dialog of document.querySelectorAll('dialog')) {
     for (const button of dialog.querySelectorAll('.dismiss')) {
       button.addEventListener('click', () => dialog.close());
@@ -869,7 +1066,7 @@
     });
   }
   window.addEventListener('storage', event => {
-    if (event.key !== key && event.key !== null) return;
+    if (viewing || (event.key !== key && event.key !== null)) return;
     forgetUndo();
     state = readState();
     renderPalette();
@@ -882,4 +1079,5 @@
   renderPalette();
   drawMonth();
   refreshToday();
+  openShared();
 })();
