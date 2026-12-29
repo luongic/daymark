@@ -90,6 +90,21 @@
     return image.decode().then(() => image);
   }
 
+  // Sits in the strip below the calendar, which is at least 29px tall.
+  async function drawWatermark(context, scale, width, height) {
+    const font = '700 13px Nunito';
+    await document.fonts.load(font).catch(() => {});
+    context.save();
+    context.font = font + ', "Segoe UI", sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'alphabetic';
+    context.shadowColor = '#12304d80';
+    context.shadowBlur = 3 * scale;
+    context.fillStyle = '#ffffffb8';
+    context.fillText('DayMark by luongic', width / 2, height - 10);
+    context.restore();
+  }
+
   async function capture() {
     styles ??= readStyles().catch(error => { styles = null; throw error; });
     const css = await styles;
@@ -109,6 +124,7 @@
       const image = await pageImage(css, width, height, fullHeight, top);
       context.drawImage(image, 0, top, width, height);
     }
+    await drawWatermark(context, scale, width, fullHeight);
     return new Promise((resolve, reject) => {
       canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Cannot create PNG')), 'image/png');
     });
