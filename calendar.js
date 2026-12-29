@@ -4,6 +4,7 @@
   const days = byId('days');
   const clear = byId('clear');
   const storageError = byId('storage');
+  const readError = byId('read-error');
   const template = byId('date-button');
   const picker = byId('picker');
   const hex = byId('hex');
@@ -15,6 +16,8 @@
   const send = byId('send');
   const key = 'dau-ngay:calendar:v2';
   const previousKey = 'dau-ngay:marks:v1';
+  const backupPrefix = 'dau-ngay:backup:';
+  const draftsKey = 'dau-ngay:drafts:v1';
   const weekday = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
   const pad = n => String(n).padStart(2, '0');
   const idFor = d => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
@@ -38,6 +41,7 @@
   let today = new Date();
   let current = startOf(today);
   let tabDay = today.getDate();
+  let unreadable = null;
   let state = readState();
   let undo = null;
   let undoTimer;
@@ -46,12 +50,21 @@
   let noteAnchor;
   let noteDay;
   let editingId = null;
-  const drafts = new Map();
+  // Unsent text, keyed by date for a new note or by note id for an edit.
+  const drafts = readDrafts();
 
   function readState() {
     const data = {paletteVersion:3, tags:defaults.map(tag => ({...tag})), marks:{}, notes:{}, active:'blue'};
+    let raw;
+    unreadable = null;
+    readError.hidden = true;
     try {
-      const raw = localStorage.getItem(key);
+      raw = localStorage.getItem(key);
+    } catch {
+      storageError.hidden = false;
+      return data;
+    }
+    try {
       if (raw === null) {
         // Existing dates retain their old blue mark. Leave the v1 copy untouched.
         const legacy = JSON.parse(localStorage.getItem(previousKey) || '[]');
@@ -63,6 +76,7 @@
         return data;
       }
       const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new TypeError('Unexpected calendar data');
       if (Array.isArray(saved.tags)) {
         const seen = new Set();
         for (const tag of saved.tags) {
@@ -95,19 +109,42 @@
         data.notes[date] = list.filter(n => n && typeof n.text === 'string' && typeof n.id === 'string');
       }
     } catch {
-      storageError.hidden = false;
+      unreadable = raw;
+      readError.hidden = false;
     }
     return data;
   }
 
   function writeState() {
     try {
+      // Copy unreadable data aside first. If that fails, the original stays put.
+      if (unreadable !== null) {
+        localStorage.setItem(backupPrefix + Date.now(), unreadable);
+        unreadable = null;
+      }
       localStorage.setItem(key, JSON.stringify(state));
       storageError.hidden = true;
     } catch {
       storageError.hidden = false;
     }
     byId('chat-error').hidden = storageError.hidden;
+  }
+
+  function readDrafts() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(draftsKey) || '[]');
+      return new Map(saved.filter(([id, text]) => typeof id === 'string' && typeof text === 'string'));
+    } catch {
+      return new Map();
+    }
+  }
+
+  function writeDrafts() {
+    try {
+      sessionStorage.setItem(draftsKey, JSON.stringify([...drafts]));
+    } catch {
+      // Drafts still work until the page is reloaded.
+    }
   }
 
   function el(type, className, text) {
@@ -196,7 +233,9 @@
   // Out-of-flow callouts are measured against the existing date grid.
   const layer = el('div', 'floating-notes');
   const visibility = byId('toggle-notes');
-  let showBubbles = true;
+  // Bubbles cover too many days on a phone, so they start folded into icons.
+  const phone = matchMedia('(max-width:650px), (pointer:coarse) and (max-height:500px)');
+  let showBubbles = !phone.matches;
   let entries = [];
   function syncVisibility() {
     byId('note-tip').hidden = entries.length > 0;
@@ -209,6 +248,10 @@
   }
   visibility.addEventListener('click', () => {
     showBubbles = !showBubbles;
+    syncVisibility();
+  });
+  phone.addEventListener('change', () => {
+    showBubbles = !phone.matches;
     syncVisibility();
   });
 
@@ -362,7 +405,6 @@
 
   function show(date, focusDate = false) {
     if (date.getFullYear() < 1000 || date.getFullYear() > 9999) return;
-    forgetUndo();
     current = startOf(date);
     tabDay = date.getDate();
     drawMonth();
@@ -433,13 +475,19 @@
 
   clear.addEventListener('click', () => {
     if (undo) {
-      Object.assign(state.marks, undo);
+      const {month, marks} = undo;
+      Object.assign(state.marks, marks);
       forgetUndo();
+      if (!isSameMonth(month, current)) {
+        writeState();
+        show(month);
+        return;
+      }
     } else {
-      undo = {};
+      undo = {month:current, marks:{}};
       for (const button of days.querySelectorAll('.marked')) {
         const date = button.dataset.id;
-        undo[date] = state.marks[date];
+        undo.marks[date] = state.marks[date];
         delete state.marks[date];
       }
       undoTimer = setTimeout(() => {
@@ -679,16 +727,24 @@
     message.style.height = 'auto';
     message.style.height = message.scrollHeight + 'px';
     send.disabled = !message.value.trim();
-    if (!editingId) {
-      if (message.value) drafts.set(noteDay, message.value);
-      else drafts.delete(noteDay);
-    }
+    const original = editingId ? notesFor(noteDay).find(n => n.id === editingId)?.text : '';
+    if (message.value === original) drafts.delete(editingId || noteDay);
+    else drafts.set(editingId || noteDay, message.value);
+    writeDrafts();
+  }
+
+  // Another tab removed the note being edited: keep its text as a new note.
+  function moveEditToNewDraft() {
+    const text = drafts.get(editingId);
+    drafts.delete(editingId);
+    if (text?.trim()) drafts.set(noteDay, [drafts.get(noteDay), text].filter(Boolean).join('\n'));
+    writeDrafts();
   }
 
   function startEditing(note) {
     editingId = note?.id || null;
     byId('editing').hidden = !note;
-    message.value = note?.text ?? drafts.get(noteDay) ?? '';
+    message.value = drafts.get(editingId || noteDay) ?? note?.text ?? '';
     send.setAttribute('aria-label', note ? 'Lưu ghi chú' : 'Gửi ghi chú');
     send.title = note ? 'Lưu ghi chú' : 'Gửi ghi chú';
     send.replaceChildren(icon(note ? 'check' : 'plane'));
@@ -696,7 +752,10 @@
     message.focus({preventScroll:true});
     message.setSelectionRange(message.value.length, message.value.length);
   }
-  byId('stop-edit').addEventListener('click', () => startEditing(null));
+  byId('stop-edit').addEventListener('click', () => {
+    drafts.delete(editingId);
+    startEditing(null);
+  });
   message.addEventListener('input', resizeComposer);
   message.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !matchMedia('(pointer:coarse)').matches) {
@@ -740,6 +799,8 @@
           confirmRemove('Xóa ghi chú?', note.text, () => {
             state.notes[noteDay] = notesFor(noteDay).filter(n => n.id !== note.id);
             if (state.notes[noteDay].length === 0) delete state.notes[noteDay];
+            drafts.delete(note.id);
+            writeDrafts();
             if (editingId === note.id) startEditing(null);
             writeState();
             markButton(noteAnchor);
@@ -763,13 +824,14 @@
     byId('which-day').textContent = button.dataset.label.replace(', ngày ', ', ');
     byId('chat-error').hidden = storageError.hidden;
     notes.showModal();
-    startEditing(null);
+    startEditing(notesFor(noteDay).find(n => drafts.has(n.id)));
     renderThread(true);
     positionNotes();
   }
   notes.addEventListener('close', () => {
     noteAnchor?.focus({preventScroll:true});
     noteAnchor = null;
+    if (editingId && !notesFor(noteDay).some(n => n.id === editingId)) moveEditToNewDraft();
     editingId = null;
   });
   byId('compose').addEventListener('submit', event => {
@@ -782,17 +844,15 @@
       if (old) {
         old.text = text;
         old.updated = true;
-      } else {
-        // Keep the new text as a draft if another tab removed the original.
-        drafts.set(noteDay, text);
-      }
+        drafts.delete(editingId);
+      } else moveEditToNewDraft();
     } else {
       (state.notes[noteDay] ??= []).push({id:uid(), text, at:Date.now()});
       drafts.delete(noteDay);
     }
     writeState();
     markButton(noteAnchor);
-    showBubbles = true;
+    if (!phone.matches) showBubbles = true;
     drawBubbles();
     startEditing(null);
     renderThread(!wasEditing);

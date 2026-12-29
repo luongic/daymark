@@ -248,7 +248,7 @@ footer {
 #clear svg {width:1.22em;height:1.22em;stroke-width:1.85}
 #clear:not(.undo) .back,#clear.undo .eraser {display:none}
 #clear.undo {color:var(--blue)}
-#storage {padding:0 0 1.1rem;color:#9d342d;font-size:.9rem;}
+#storage,#read-error {padding:0 0 1.1rem;color:#9d342d;font-size:.9rem;}
 @media(hover:hover) {
   .day:hover::before {background:#edf4ff}
   .day.marked:hover::before {background:#dcecff}
