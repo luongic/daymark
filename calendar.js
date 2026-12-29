@@ -1,0 +1,829 @@
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const days = byId('days');
+  const clear = byId('clear');
+  const storageError = byId('storage');
+  const template = byId('date-button');
+  const picker = byId('picker');
+  const hex = byId('hex');
+  const colors = byId('colors');
+  const palette = byId('palette');
+  const notes = byId('notes');
+  const thread = byId('thread');
+  const message = byId('message');
+  const send = byId('send');
+  const key = 'dau-ngay:calendar:v2';
+  const previousKey = 'dau-ngay:marks:v1';
+  const weekday = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+  const pad = n => String(n).padStart(2, '0');
+  const idFor = d => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
+  const startOf = d => new Date(d.getFullYear(), d.getMonth(), 1);
+  const lastDay = d => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const isSameMonth = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+  const defaults = [{id:'blue', color:'#3079eb', label:'Xanh dương'}];
+  const previousColors = {red:'#ed5159', green:'#19a771'};
+  const colorNames = new Map([
+    ['#ed5159','Đỏ'], ['#19a771','Xanh lá'], ['#8956e8','Tím'], ['#ea5dad','Hồng'],
+    ['#ff8534','Cam'], ['#f4bc10','Vàng'], ['#0eb8c7','Xanh ngọc'], ['#29384d','Xám đậm']
+  ]);
+  const suggestions = [...colorNames.keys()];
+  const isHex = s => /^#[\da-f]{6}$/i.test(s);
+  const uid = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const findTag = id => state.tags.find(tag => tag.id === id);
+  const baseTag = id => defaults.find(tag => tag.id === id);
+  const tagName = tag => tag.label || colorNames.get(tag.color.toLowerCase()) || tag.color.toUpperCase();
+  const tagsFor = date => (state.marks[date] || []).map(findTag).filter(Boolean);
+  const notesFor = date => state.notes[date] || [];
+  let today = new Date();
+  let current = startOf(today);
+  let tabDay = today.getDate();
+  let state = readState();
+  let undo = null;
+  let undoTimer;
+  let midnight;
+  let editedTag = null;
+  let noteAnchor;
+  let noteDay;
+  let editingId = null;
+  const drafts = new Map();
+
+  function readState() {
+    const data = {paletteVersion:3, tags:defaults.map(tag => ({...tag})), marks:{}, notes:{}, active:'blue'};
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) {
+        // Existing dates retain their old blue mark. Leave the v1 copy untouched.
+        const legacy = JSON.parse(localStorage.getItem(previousKey) || '[]');
+        if (Array.isArray(legacy)) {
+          for (const date of legacy) {
+            if (/^\d{4}-\d\d-\d\d$/.test(date)) data.marks[date] = ['blue'];
+          }
+        }
+        return data;
+      }
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved.tags)) {
+        const seen = new Set();
+        for (const tag of saved.tags) {
+          if (!tag || !isHex(tag.color) || typeof tag.id !== 'string' || seen.has(tag.id)) continue;
+          seen.add(tag.id);
+          const item = {id:tag.id, color:tag.color, label:String(tag.label || '')};
+          const index = data.tags.findIndex(t => t.id === tag.id);
+          if (index === -1) data.tags.push(item);
+          else data.tags[index] = item;
+        }
+      }
+      const ids = new Set(data.tags.map(t => t.id));
+      if (ids.has(saved.active)) data.active = saved.active;
+      for (const [date, list] of Object.entries(saved.marks || {})) {
+        if (!/^\d{4}-\d\d-\d\d$/.test(date) || !Array.isArray(list)) continue;
+        const valid = [...new Set(list.filter(id => ids.has(id)))];
+        if (valid.length) data.marks[date] = valid;
+      }
+      // Retire only the two unused, untouched presets from the old palette.
+      if (!saved.paletteVersion) {
+        const used = new Set(Object.values(data.marks).flat());
+        data.tags = data.tags.filter(tag =>
+          !Object.hasOwn(previousColors, tag.id) || used.has(tag.id) ||
+          tag.color !== previousColors[tag.id] || tag.label !== colorNames.get(tag.color)
+        );
+        if (!data.tags.some(tag => tag.id === data.active)) data.active = 'blue';
+      }
+      for (const [date, list] of Object.entries(saved.notes || {})) {
+        if (!/^\d{4}-\d\d-\d\d$/.test(date) || !Array.isArray(list)) continue;
+        data.notes[date] = list.filter(n => n && typeof n.text === 'string' && typeof n.id === 'string');
+      }
+    } catch {
+      storageError.hidden = false;
+    }
+    return data;
+  }
+
+  function writeState() {
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+      storageError.hidden = true;
+    } catch {
+      storageError.hidden = false;
+    }
+    byId('chat-error').hidden = storageError.hidden;
+  }
+
+  function el(type, className, text) {
+    const node = document.createElement(type);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function icon(id) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(ns,'use');
+    use.setAttribute('href', '#' + id);
+    svg.append(use);
+    return svg;
+  }
+
+  function iconButton(id, label, action, cls = '') {
+    const button = el('button', 'icon-button ' + cls);
+    button.type = 'button';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.append(icon(id));
+    button.addEventListener('click', action);
+    return button;
+  }
+
+  function lightness(color) {
+    const [r,g,b] = color.slice(1).match(/../g).map(n => parseInt(n,16));
+    return r*.299 + g*.587 + b*.114;
+  }
+  function contrast(color) {
+    return lightness(color) > 151 ? '#1e304b' : 'white';
+  }
+
+  function swatch(color, check = false) {
+    const node = el('i', 'swatch');
+    node.style.setProperty('--color', color);
+    node.style.color = contrast(color);
+    if (check) node.append(icon('check'));
+    return node;
+  }
+
+  function renderFooter() {
+    const count = days.querySelectorAll('.marked').length;
+    byId('count').textContent = count + ' ngày';
+    clear.disabled = !count && !undo;
+    clear.classList.toggle('undo', !!undo);
+    byId('action').textContent = undo ? 'Hoàn tác' : 'Xóa dấu';
+    clear.title = undo ? 'Khôi phục các dấu vừa xóa' : 'Xóa mọi dấu trong tháng, giữ lại ghi chú';
+    clear.setAttribute('aria-label', clear.title);
+  }
+
+  function forgetUndo() {
+    clearTimeout(undoTimer);
+    undo = null;
+  }
+
+  function markButton(button, animate = false) {
+    const date = button.dataset.id;
+    const tags = tagsFor(date);
+    const messages = notesFor(date);
+    const labels = tags.map(tagName);
+    const active = tags.some(t => t.id === state.active);
+    button.setAttribute('aria-pressed', String(active));
+    button.classList.toggle('marked', tags.length > 0);
+    button.classList.toggle('ink', animate && tags.length === 1);
+    button.classList.toggle('has-notes', !!messages.length);
+    button.classList.toggle('multi', tags.length > 1);
+    button.classList.toggle('pale', tags.some(t => lightness(t.color) > 204));
+    const color = tags[0]?.color || '';
+    button.style.setProperty('--pen', color);
+    button.style.setProperty('--hover', findTag(state.active).color);
+    if (tags.length > 1) {
+      const step = 100 / tags.length;
+      const segments = tags.map((t,i) => t.color+' '+i*step+'% '+(i+1)*step+'%');
+      button.style.setProperty('--strokes', 'conic-gradient(' + segments.join(',') + ')');
+    } else button.style.removeProperty('--strokes');
+    const description = [button.dataset.label, labels.join(', '), messages.length ? messages.length+' ghi chú' : ''].filter(Boolean);
+    button.setAttribute('aria-label', description.join(' · '));
+    button.title = labels.join(' · ');
+  }
+
+  // Out-of-flow callouts are measured against the existing date grid.
+  const layer = el('div', 'floating-notes');
+  const visibility = byId('toggle-notes');
+  let showBubbles = true;
+  let entries = [];
+  function syncVisibility() {
+    byId('note-tip').hidden = entries.length > 0;
+    visibility.hidden = !entries.length;
+    layer.hidden = !showBubbles;
+    days.classList.toggle('folded', !showBubbles);
+    byId('visibility-label').textContent = showBubbles ? 'Ẩn ghi chú' : 'Hiện ghi chú';
+    visibility.classList.toggle('folded', !showBubbles);
+    if (showBubbles) placeBubbles();
+  }
+  visibility.addEventListener('click', () => {
+    showBubbles = !showBubbles;
+    syncVisibility();
+  });
+
+  function overlap(a, b, margin = 0) {
+    const dx = Math.min(a.x+a.w, b.x+b.w+margin) - Math.max(a.x, b.x-margin);
+    const dy = Math.min(a.y+a.h, b.y+b.h+margin) - Math.max(a.y, b.y-margin);
+    return Math.max(0,dx)*Math.max(0,dy);
+  }
+
+  function placeBubbles() {
+    if (!entries.length || !showBubbles) return;
+    const width = days.clientWidth;
+    const height = days.clientHeight;
+    const safeX = Math.min(12, Math.max(0,(window.innerWidth-width)/2-10));
+    const limits = {x:-safeX, y:1, w:width+2*safeX, h:height-2};
+    const targets = Array.from(days.querySelectorAll('.day'), day => ({
+      day, x:day.offsetLeft+day.offsetWidth/2, y:day.offsetTop+day.offsetHeight/2,
+      radius: Math.min(28, day.offsetHeight*.39, day.offsetWidth*.41)
+    }));
+    const occupied = [];
+    for (const {day,bubble} of entries) {
+      const {x,y,radius} = targets.find(target => target.day === day);
+      const w = bubble.offsetWidth, h = bubble.offsetHeight;
+      const gapX = radius*.9 + 2, gapY = radius*.76 + 2;
+      // Prefer a diagonal tail beside the circle. Flip at the edges or
+      // when another note would obscure it. No grid track is resized.
+      const candidates = [
+        {x:x+gapX, y:y-gapY-h, side:'ne'},
+        {x:x-gapX-w, y:y-gapY-h, side:'nw'},
+        {x:x+gapX, y:y+gapY, side:'se'},
+        {x:x-gapX-w, y:y+gapY, side:'sw'}
+      ].filter(b => b.x >= limits.x && b.x+w <= limits.x+limits.w);
+      const mid = Math.max(limits.x, Math.min(width + safeX - w,x-w/2));
+      candidates.push({x:mid,y:y-radius-9-h,side:'n'}, {x:mid,y:y+radius+9,side:'s'});
+      let best;
+      for (const [rank,pos] of candidates.entries()) {
+        const rect = {...pos,w,h};
+        const overflow = Math.max(0,w*h - overlap(rect,limits));
+        let score = overflow*50 + rank*45;
+        for (const other of occupied) score += overlap(rect, other, 5)*20;
+        for (const target of targets) {
+          if (target.day === day) continue;
+          const size = target.day.classList.contains('marked') ? target.radius : 11;
+          const patch = {x:target.x-size,y:target.y-size,w:2*size,h:2*size};
+          score += overlap(rect,patch) * (notesFor(target.day.dataset.id).length ? 4 : .25);
+        }
+        if (!best || score < best.score) best = {...rect,score};
+      }
+      best.y = Math.max(limits.y,Math.min(best.y,height-h-1));
+      occupied.push(best);
+      bubble.dataset.side = best.side;
+      bubble.style.left = Math.round(best.x) + 'px';
+      bubble.style.top = Math.round(best.y) + 'px';
+      bubble.style.setProperty('--pointer', Math.max(14,Math.min(w-14,x-best.x)) + 'px');
+    }
+  }
+  const observedBubbles = new ResizeObserver(() => {
+    placeBubbles();
+    if (notes.open) positionNotes();
+  });
+  observedBubbles.observe(days);
+
+  function drawBubbles() {
+    for (const {bubble} of entries) observedBubbles.unobserve(bubble);
+    entries = [];
+    const frag = document.createDocumentFragment();
+    for (const day of days.querySelectorAll('.day')) {
+      const list = notesFor(day.dataset.id);
+      if (!list.length) continue;
+      const bubble = el('button','speech');
+      bubble.type = 'button';
+      bubble.setAttribute('aria-haspopup','dialog');
+      bubble.setAttribute('aria-label', 'Ghi chú ' + day.dataset.label + ' — ' + list.map(n=>n.text).join(' · '));
+      const tag = tagsFor(day.dataset.id)[0];
+      bubble.style.setProperty('--accent',tag?.color || '#3079eb');
+      const body = el('span','speech-body');
+      for (const note of list) body.append(el('span','speech-text',note.text));
+      bubble.append(body, icon('speech-tail'));
+      bubble.addEventListener('click', () => openNotes(day));
+      bubble.addEventListener('contextmenu', event => {
+        event.preventDefault();
+        openNotes(day);
+      });
+      frag.append(bubble);
+      entries.push({day,bubble});
+      observedBubbles.observe(bubble);
+    }
+    layer.replaceChildren(frag);
+    syncVisibility();
+  }
+
+  function refreshDays() {
+    for (const button of days.querySelectorAll('.day')) markButton(button);
+    drawBubbles();
+    renderFooter();
+  }
+
+  function toggleMark(button, tagId) {
+    forgetUndo();
+    const date = button.dataset.id;
+    const ids = new Set(state.marks[date]);
+    if (ids.has(tagId)) ids.delete(tagId);
+    else ids.add(tagId);
+    if (ids.size) state.marks[date] = [...ids];
+    else delete state.marks[date];
+    markButton(button, ids.has(tagId));
+    if (notesFor(date).length) drawBubbles();
+    writeState();
+    renderFooter();
+  }
+  function drawMonth() {
+    const year = current.getFullYear();
+    const month = current.getMonth();
+    const offset = (current.getDay() + 6) % 7;
+    const count = lastDay(current);
+    const cells = Math.max(35, Math.ceil((offset + count) / 7) * 7);
+    byId('month').textContent = 'Tháng ' + (month + 1);
+    byId('year').textContent = year;
+    byId('heading').setAttribute('aria-label', 'Tháng ' + (month + 1) + ' năm ' + year);
+    byId('previous').disabled = year === 1000 && month === 0;
+    byId('next').disabled = year === 9999 && month === 11;
+    days.classList.toggle('six', cells === 42);
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < cells; i++) {
+      const n = i - offset + 1;
+      const date = new Date(year, month, n);
+      if (n <= 0 || n > count) {
+        const neighbor = document.createElement('span');
+        neighbor.className = 'spill';
+        neighbor.setAttribute('aria-hidden','true');
+        neighbor.textContent = date.getDate();
+        fragment.append(neighbor);
+        continue;
+      }
+      const button = template.content.firstElementChild.cloneNode(true);
+      button.dataset.id = idFor(date);
+      button.dataset.n = String(n);
+      button.querySelector('.digit').textContent = n;
+      button.style.setProperty('--turn', ((n * 13 + month * 7) % 25 - 12) + 'deg');
+      button.dataset.label = weekday[date.getDay()] + ', ngày ' + n + ' tháng ' + (month + 1) + ' năm ' + year;
+      button.setAttribute('aria-keyshortcuts','Shift+F10');
+      if (button.dataset.id === idFor(today)) button.setAttribute('aria-current', 'date');
+      if (n === tabDay) button.tabIndex = 0;
+      markButton(button);
+      fragment.append(button);
+    }
+    days.replaceChildren(fragment,layer);
+    drawBubbles();
+    renderFooter();
+  }
+
+  function show(date, focusDate = false) {
+    if (date.getFullYear() < 1000 || date.getFullYear() > 9999) return;
+    forgetUndo();
+    current = startOf(date);
+    tabDay = date.getDate();
+    drawMonth();
+    if (focusDate) days.querySelector('.day[tabindex="0"]').focus();
+  }
+
+  function changeMonth(amount, fromKeyboard = false) {
+    const target = new Date(current.getFullYear(), current.getMonth() + amount, 1);
+    if (fromKeyboard) target.setDate(Math.min(tabDay, lastDay(target)));
+    else if (isSameMonth(target, today)) target.setDate(today.getDate());
+    show(target, fromKeyboard);
+  }
+
+  function setTabDay(button) {
+    if (button.tabIndex === 0) return;
+    days.querySelector('[tabindex="0"]').tabIndex = -1;
+    button.tabIndex = 0;
+    tabDay = Number(button.dataset.n);
+  }
+
+  days.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    const button = event.target.closest('.day');
+    if (!button) return;
+    if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu') {
+      event.preventDefault();
+      openNotes(button);
+      return;
+    }
+    const date = new Date(current.getFullYear(), current.getMonth(), Number(button.dataset.n));
+    const col = (date.getDay() + 6) % 7;
+    const offsets = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7, Home:-col, End:6-col};
+    if (event.key === 'PageUp' || event.key === 'PageDown') {
+      event.preventDefault();
+      changeMonth(event.key === 'PageUp' ? -1 : 1, true);
+    } else if (Object.hasOwn(offsets, event.key)) {
+      event.preventDefault();
+      date.setDate(date.getDate() + offsets[event.key]);
+      if (!isSameMonth(date, current)) return show(date, true);
+      const next = days.querySelector('[data-n="' + date.getDate() + '"]');
+      setTabDay(next);
+      next.focus();
+    }
+  });
+
+  byId('previous').addEventListener('click', () => changeMonth(-1));
+  byId('next').addEventListener('click', () => changeMonth(1));
+  byId('today').addEventListener('click', () => {
+    today = new Date();
+    show(today);
+    const cell = days.querySelector('[aria-current] .digit');
+    if (cell && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cell.animate([{transform:'scale(1)'},{transform:'scale(1.24)'},{transform:'scale(1)'}], {duration:420});
+    }
+  });
+
+  function refreshToday() {
+    const now = new Date();
+    if (idFor(today) !== idFor(now)) {
+      today = now;
+      days.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      days.querySelector('[data-id="' + idFor(today) + '"]')?.setAttribute('aria-current', 'date');
+    }
+    clearTimeout(midnight);
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    midnight = setTimeout(refreshToday, tomorrow - now + 100);
+  }
+
+  clear.addEventListener('click', () => {
+    if (undo) {
+      Object.assign(state.marks, undo);
+      forgetUndo();
+    } else {
+      undo = {};
+      for (const button of days.querySelectorAll('.marked')) {
+        const date = button.dataset.id;
+        undo[date] = state.marks[date];
+        delete state.marks[date];
+      }
+      undoTimer = setTimeout(() => {
+        forgetUndo();
+        renderFooter();
+      }, 7000);
+    }
+    writeState();
+    refreshDays();
+  });
+
+  // Each colored label has its own identity, even if two labels share a color.
+  function renderPalette(reveal = false) {
+    const frag = document.createDocumentFragment();
+    const showPencil = state.tags.length > 2;
+    const toolbar = palette.parentElement;
+    const solo = state.tags.length === 1;
+    toolbar.classList.toggle('compact-palette', !showPencil);
+    toolbar.classList.toggle('solo', solo);
+    palette.hidden = solo;
+    if (solo) {
+      palette.replaceChildren();
+      document.querySelector('.controls').before(toolbar);
+      if (reveal) byId('add-color').focus({preventScroll:true});
+      return;
+    }
+    if (toolbar.closest('header')) document.querySelector('header').after(toolbar);
+    for (const tag of state.tags) {
+      const active = tag.id === state.active;
+      const item = el('div', 'tag' + (active ? ' active' : ''));
+      item.style.setProperty('--color', tag.color);
+      item.classList.toggle('pale', lightness(tag.color) > 204);
+      const button = el('button', 'choose');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(active));
+      button.title = tagName(tag);
+      button.append(swatch(tag.color, active), el('span', 'tag-name', tagName(tag)));
+      button.addEventListener('click', () => {
+        if (active) {
+          if (showPencil || !baseTag(tag.id)) editColor(tag);
+          return;
+        }
+        state.active = tag.id;
+        writeState();
+        renderPalette(true);
+        refreshDays();
+      });
+      item.append(button);
+      if (active && showPencil) {
+        item.append(iconButton('pencil','Sửa nhãn ' + tagName(tag), () => editColor(tag), 'edit-tag'));
+      }
+      frag.append(item);
+    }
+    palette.replaceChildren(frag);
+    const currentTag = palette.querySelector('.active');
+    if (reveal) currentTag.querySelector('.choose').focus({preventScroll:true});
+    const top = currentTag.offsetTop;
+    if (top < palette.scrollTop) palette.scrollTop = top;
+    else if (top + currentTag.offsetHeight > palette.scrollTop + palette.clientHeight) {
+      palette.scrollTop = top + currentTag.offsetHeight - palette.clientHeight;
+    }
+  }
+
+  function setColor(value, syncHex = true) {
+    if (!isHex(value)) return;
+    picker.value = value.toLowerCase();
+    if (syncHex) hex.value = value.toUpperCase();
+    byId('preview-color').style.setProperty('--color', value);
+    picker.parentElement.style.color = contrast(value);
+    picker.parentElement.style.background = value;
+    for (const button of byId('suggestions').children) {
+      button.setAttribute('aria-pressed', String(button.dataset.hex === picker.value));
+    }
+  }
+
+  function editColor(tag = null) {
+    editedTag = tag?.id || null;
+    const builtIn = baseTag(editedTag);
+    byId('color-title').textContent = tag ? 'Chỉnh sửa nhãn' : 'Thêm màu';
+    byId('save-color').textContent = tag ? 'Lưu' : 'Thêm màu';
+    byId('delete-color').hidden = !tag || !!builtIn;
+    byId('choose-color').hidden = !!builtIn;
+    hex.disabled = !!builtIn;
+    const name = byId('tag-name');
+    name.value = tag?.label || '';
+    name.placeholder = builtIn ? builtIn.label : 'Ví dụ: Sinh nhật, lịch họp…';
+    const firstFree = suggestions.find(c => !state.tags.some(t => t.color === c));
+    setColor(tag?.color || firstFree || suggestions[0]);
+    colors.showModal();
+    name.focus();
+    name.select();
+  }
+
+  for (const color of suggestions) {
+    const button = el('button');
+    button.type = 'button';
+    button.dataset.hex = color;
+    button.title = colorNames.get(color) + ' · ' + color.toUpperCase();
+    button.setAttribute('aria-label', colorNames.get(color));
+    button.append(swatch(color, true));
+    button.addEventListener('click', () => setColor(color));
+    byId('suggestions').append(button);
+  }
+  picker.addEventListener('input', () => setColor(picker.value));
+  hex.addEventListener('input', () => setColor('#' + hex.value.replace(/^#/, ''), false));
+  byId('add-color').addEventListener('click', () => editColor());
+  byId('color-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const id = editedTag || uid();
+    const label = byId('tag-name').value.trim() || baseTag(id)?.label || '';
+    if (!editedTag) {
+      state.tags.push({id, label, color:picker.value});
+    } else {
+      const tag = findTag(id);
+      if (!tag) return colors.close();
+      tag.label = label;
+      if (!baseTag(id)) tag.color = picker.value;
+    }
+    state.active = id;
+    writeState();
+    colors.close();
+    renderPalette(true);
+    refreshDays();
+  });
+  function confirmRemove(title, details, action) {
+    const dialog = byId('confirm');
+    byId('confirm-title').textContent = title;
+    byId('details').textContent = details;
+    byId('remove').onclick = () => {
+      dialog.close();
+      action();
+    };
+    dialog.showModal();
+  }
+  byId('delete-color').addEventListener('click', () => {
+    const id = editedTag;
+    const tag = findTag(id);
+    if (!tag || baseTag(id)) return;
+    const count = Object.values(state.marks).filter(list => list.includes(id)).length;
+    confirmRemove('Xóa màu này?', count
+      ? 'Nhãn “' + tagName(tag) + '” sẽ bị gỡ khỏi ' + count + ' ngày. Các màu khác và ghi chú vẫn được giữ.'
+      : 'Nhãn “' + tagName(tag) + '” sẽ bị xóa khỏi bảng màu.', () => {
+      forgetUndo();
+      state.tags = state.tags.filter(t => t.id !== id);
+      if (state.active === id) state.active = 'blue';
+      for (const [date, list] of Object.entries(state.marks)) {
+        state.marks[date] = list.filter(i => i !== id);
+        if (!state.marks[date].length) delete state.marks[date];
+      }
+      writeState();
+      colors.close();
+      renderPalette(true);
+      refreshDays();
+    });
+  });
+
+  // A right click (or touch and hold) opens a separate thread for the date.
+  let hold;
+  let preventTap = null;
+  function cancelHold() {
+    if (hold) clearTimeout(hold.timer);
+    hold = null;
+  }
+  days.addEventListener('pointerdown', event => {
+    cancelHold();
+    const button = event.target.closest('.day');
+    preventTap = null;
+    if (!button || event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0) return;
+    hold = {x:event.clientX, y:event.clientY, timer:setTimeout(() => {
+      preventTap = button;
+      openNotes(button);
+      cancelHold();
+    }, 510)};
+  });
+  days.addEventListener('pointermove', event => {
+    if (hold && Math.hypot(hold.x-event.clientX,hold.y-event.clientY)>10) cancelHold();
+  });
+  for (const type of ['pointerup','pointercancel','pointerleave']) days.addEventListener(type, cancelHold);
+  days.addEventListener('contextmenu', event => {
+    const button = event.target.closest('.day');
+    if (!button) return;
+    event.preventDefault();
+    cancelHold();
+    preventTap = button;
+    openNotes(button);
+  });
+  days.addEventListener('click', event => {
+    const button = event.target.closest('.day');
+    if (!button || notes.open || (preventTap === button && event.detail)) return;
+    setTabDay(button);
+    if (event.target.closest('.note-flag') || event.ctrlKey) return openNotes(button);
+    toggleMark(button, state.active);
+  });
+
+  const clock = new Intl.DateTimeFormat('vi-VN', {hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  function positionNotes() {
+    if (!notes.open || !noteAnchor) return;
+    const viewport = window.visualViewport;
+    const w = viewport?.width || window.innerWidth;
+    const h = viewport?.height || window.innerHeight;
+    const ox = viewport?.offsetLeft || 0;
+    const oy = viewport?.offsetTop || 0;
+    const box = noteAnchor.getBoundingClientRect();
+    const x = box.left + box.width/2;
+    const y = box.top + box.height/2;
+    notes.style.setProperty('--height', h + 'px');
+    notes.style.setProperty('--width', w + 'px');
+    const width = notes.offsetWidth;
+    const height = notes.offsetHeight;
+    let left = ox+(w-width)/2;
+    let top = oy+(h-height)/2;
+    let place = '';
+    const gap = Math.min(box.width/2, 32) + 13;
+    if (w >= 650 && (x+gap+width < ox+w-12 || x-gap-width > ox+12)) {
+      place = (x < ox+w/2) ? 'right' : 'left';
+      left = place === 'right' ? x+gap : x-gap-width;
+      top = Math.max(oy+14, Math.min(y-height/2, oy+h-height-14));
+      notes.style.setProperty('--tail', Math.max(26,Math.min(height-26,y-top))+'px');
+    } else if (y+gap+height < oy+h-10 || y-gap-height > oy+10) {
+      place = y+gap+height < oy+h-10 ? 'below' : 'above';
+      top = place === 'below' ? y+gap : y-gap-height;
+      left = Math.max(ox+10, Math.min(x-width/2,ox+w-width-10));
+      notes.style.setProperty('--tail', Math.max(24,Math.min(width-24,x-left))+'px');
+    } else if (w < 650) {
+      top = oy+h-height-10;
+    }
+    notes.dataset.place = place;
+    notes.style.left = Math.round(left) + 'px';
+    notes.style.top = Math.round(top) + 'px';
+  }
+  window.addEventListener('resize', positionNotes);
+  window.visualViewport?.addEventListener('resize', positionNotes);
+  window.visualViewport?.addEventListener('scroll', positionNotes);
+  new ResizeObserver(positionNotes).observe(notes);
+
+  function resizeComposer() {
+    message.style.height = 'auto';
+    message.style.height = message.scrollHeight + 'px';
+    send.disabled = !message.value.trim();
+    if (!editingId) {
+      if (message.value) drafts.set(noteDay, message.value);
+      else drafts.delete(noteDay);
+    }
+  }
+
+  function startEditing(note) {
+    editingId = note?.id || null;
+    byId('editing').hidden = !note;
+    message.value = note?.text ?? drafts.get(noteDay) ?? '';
+    send.setAttribute('aria-label', note ? 'Lưu ghi chú' : 'Gửi ghi chú');
+    send.title = note ? 'Lưu ghi chú' : 'Gửi ghi chú';
+    send.replaceChildren(icon(note ? 'check' : 'plane'));
+    resizeComposer();
+    message.focus({preventScroll:true});
+    message.setSelectionRange(message.value.length, message.value.length);
+  }
+  byId('stop-edit').addEventListener('click', () => startEditing(null));
+  message.addEventListener('input', resizeComposer);
+  message.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !matchMedia('(pointer:coarse)').matches) {
+      event.preventDefault();
+      if (!send.disabled) byId('compose').requestSubmit();
+    }
+  });
+
+  function renderThread(toBottom = false) {
+    const tags = tagsFor(noteDay).filter(t => state.tags.length > 1 || tagName(t) !== defaults[0].label);
+    const row = byId('day-tags');
+    row.hidden = tags.length === 0;
+    row.replaceChildren();
+    for (const tag of tags) {
+      const label = el('span','chat-tag');
+      label.append(swatch(tag.color), document.createTextNode(tagName(tag)));
+      row.append(label);
+    }
+    const list = notesFor(noteDay);
+    const frag = document.createDocumentFragment();
+    if (!list.length) {
+      const blank = el('div', 'blank');
+      blank.append(icon('bubble'), el('p', '', 'Chưa có ghi chú'));
+      frag.append(blank);
+    }
+    list.forEach((note,index) => {
+      const line = el('article', 'line');
+      const card = el('div', 'chat-text');
+      card.append(el('p', '', note.text));
+      const time = new Date(note.at);
+      const stamp = isNaN(time) ? '' : clock.format(time);
+      const meta = el('div', 'meta');
+      const text = el('span', '', (note.updated ? 'Đã sửa · ' : '') + stamp);
+      text.title = time.toLocaleString('vi-VN');
+      meta.append(text,
+        iconButton('pencil','Sửa ghi chú ' + (index+1), () => {
+          const currentNote = notesFor(noteDay).find(n => n.id === note.id);
+          if (currentNote) startEditing(currentNote);
+        }),
+        iconButton('bin','Xóa ghi chú ' + (index+1), () => {
+          confirmRemove('Xóa ghi chú?', note.text, () => {
+            state.notes[noteDay] = notesFor(noteDay).filter(n => n.id !== note.id);
+            if (state.notes[noteDay].length === 0) delete state.notes[noteDay];
+            if (editingId === note.id) startEditing(null);
+            writeState();
+            markButton(noteAnchor);
+            drawBubbles();
+            renderThread();
+          });
+        }, 'remove')
+      );
+      line.append(card,meta);
+      frag.append(line);
+    });
+    thread.replaceChildren(frag);
+    if (toBottom) thread.scrollTop = thread.scrollHeight;
+  }
+
+  function openNotes(button) {
+    if (notes.open) return;
+    noteAnchor = button;
+    setTabDay(button);
+    noteDay = button.dataset.id;
+    byId('which-day').textContent = button.dataset.label.replace(', ngày ', ', ');
+    byId('chat-error').hidden = storageError.hidden;
+    notes.showModal();
+    startEditing(null);
+    renderThread(true);
+    positionNotes();
+  }
+  notes.addEventListener('close', () => {
+    noteAnchor?.focus({preventScroll:true});
+    noteAnchor = null;
+    editingId = null;
+  });
+  byId('compose').addEventListener('submit', event => {
+    event.preventDefault();
+    const text = message.value.trim();
+    if (!text) return;
+    const wasEditing = !!editingId;
+    if (wasEditing) {
+      const old = notesFor(noteDay).find(n => n.id === editingId);
+      if (old) {
+        old.text = text;
+        old.updated = true;
+      } else {
+        // Keep the new text as a draft if another tab removed the original.
+        drafts.set(noteDay, text);
+      }
+    } else {
+      (state.notes[noteDay] ??= []).push({id:uid(), text, at:Date.now()});
+      drafts.delete(noteDay);
+    }
+    writeState();
+    markButton(noteAnchor);
+    showBubbles = true;
+    drawBubbles();
+    startEditing(null);
+    renderThread(!wasEditing);
+  });
+
+  for (const dialog of document.querySelectorAll('dialog')) {
+    for (const button of dialog.querySelectorAll('.dismiss')) {
+      button.addEventListener('click', () => dialog.close());
+    }
+    dialog.addEventListener('pointerdown', event => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) {
+        event.preventDefault();
+        dialog.close();
+      }
+    });
+  }
+  window.addEventListener('storage', event => {
+    if (event.key !== key && event.key !== null) return;
+    forgetUndo();
+    state = readState();
+    renderPalette();
+    refreshDays();
+    if (notes.open) renderThread();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshToday();
+  });
+  renderPalette();
+  drawMonth();
+  refreshToday();
+})();

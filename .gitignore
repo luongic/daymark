@@ -1,0 +1,16 @@
+# Files produced by the OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Local settings and development artifacts
+.env
+.env.*
+!.env.example
+.openai/
+node_modules/
+*.log
+*.zip
