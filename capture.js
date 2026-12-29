@@ -71,11 +71,9 @@
     const frame = document.createElementNS(svgNS, 'foreignObject');
     for (const [name, value] of Object.entries({x:0, y:-top, width, height:fullHeight})) frame.setAttribute(name, value);
     const body = document.createElement('body');
-    body.className = document.body.className;
+    body.className = document.body.className + ' capturing';
     body.style.height = fullHeight + 'px';
     body.append(document.querySelector('main').cloneNode(true), document.querySelector('.symbols').cloneNode(true));
-    // A clone inside an image runs no scripts, so <noscript> would show up.
-    for (const node of body.querySelectorAll('noscript, #share-message')) node.remove();
     frame.append(body);
     svg.append(style, frame);
     const image = new Image();
@@ -97,15 +95,28 @@
     context.restore();
   }
 
+  // Measures the calendar as it looks without its controls. The class is removed
+  // before the browser paints, so nothing flickers on the page.
+  function measure() {
+    const {scrollX, scrollY} = window;
+    document.body.classList.add('capturing');
+    const page = document.querySelector('main').getBoundingClientRect();
+    const card = document.querySelector('.calendar').getBoundingClientRect();
+    document.body.classList.remove('capturing');
+    window.scrollTo(scrollX, scrollY);
+    return {
+      pageHeight:page.height,
+      box:{left:card.left - page.left, top:card.top - page.top, width:card.width, height:card.height}
+    };
+  }
+
   async function capture() {
     styles ??= readStyles().catch(error => { styles = null; throw error; });
     const css = await styles;
     const width = document.documentElement.clientWidth;
     const height = window.innerHeight;
-    const fullHeight = Math.max(height, Math.ceil(document.querySelector('main').getBoundingClientRect().height));
-    const page = document.querySelector('main').getBoundingClientRect();
-    const card = document.querySelector('.calendar').getBoundingClientRect();
-    const box = {left:card.left - page.left, top:card.top - page.top, width:card.width, height:card.height};
+    const {pageHeight, box} = measure();
+    const fullHeight = Math.max(height, Math.ceil(pageHeight));
     // The frame follows the calendar, so a wide window adds no empty scenery.
     const marginY = Math.round(box.width * .19);
     const marginX = box.width < 600 ? Math.round(box.width * .07) : marginY;

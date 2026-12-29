@@ -492,6 +492,10 @@ input::placeholder,textarea::placeholder{color:#748398;opacity:1}
   main{padding-bottom:calc(4.9rem + env(safe-area-inset-bottom))}
 }
 
+/* Screenshots show the calendar only. A copied <noscript> would be visible there. */
+.capturing :is(.controls,.toolbar,footer,#shared-banner,#share-message,#storage,#read-error,noscript){display:none!important}
+.capturing .sheet{padding-bottom:.7rem}
+
 header .toolbar.solo {margin:0 .5rem 0 auto}
 /* A short window narrows the sheet, so the one-row header needs less space. */
 @media(min-width:621px) and (max-height:860px){
