@@ -25,8 +25,11 @@
   <link rel="stylesheet" href="./calendar.css">
   <link rel="stylesheet" href="./tools.css">
   <link rel="stylesheet" href="./looks.css">
+  <script src="./i18n.js" defer></script>
+  <script src="./dial.js" defer></script>
   <script src="./look.js" defer></script>
   <script src="./share.js" defer></script>
+  <script src="./lunar.js" defer></script>
   <script src="./calendar.js" defer></script>
   <script src="./capture.js" defer></script>
 </head>
@@ -64,15 +67,7 @@
           <svg aria-hidden="true"><use href="#plus"/></svg><span>Thêm màu</span>
         </button>
       </div>
-      <div class="week" aria-hidden="true">
-        <span>T<span class="full">hứ </span>2</span>
-        <span>T<span class="full">hứ </span>3</span>
-        <span>T<span class="full">hứ </span>4</span>
-        <span>T<span class="full">hứ </span>5</span>
-        <span>T<span class="full">hứ </span>6</span>
-        <span>T<span class="full">hứ </span>7</span>
-        <span>CN</span>
-      </div>
+      <div class="week" aria-hidden="true"></div>
       <div id="days" role="group" aria-labelledby="heading" aria-describedby="guide"></div>
       <p class="a11y" id="guide">Chọn màu, sau đó chọn ngày để thêm hoặc bỏ nhãn. Dùng phím mũi tên để di chuyển, phím cách để thêm hoặc bỏ nhãn, Shift và F10 để ghi chú. Bấm vào bong bóng để xem và sửa ghi chú.</p>
       <footer>
@@ -113,21 +108,32 @@
     </div>
   </section>
 </main>
-<div class="corner">
-  <button type="button" id="open-photo" title="Đổi ảnh nền" aria-label="Đổi ảnh nền" aria-haspopup="dialog">
-    <svg aria-hidden="true"><use href="#photo-icon"/></svg>
+<div class="dial" id="dial">
+  <button type="button" id="open-dial" title="Tiện ích" aria-label="Tiện ích" aria-expanded="false" aria-controls="dial-actions">
+    <svg aria-hidden="true"><use href="#plus"/></svg>
   </button>
-  <button type="button" id="open-looks" title="Đổi mẫu lịch" aria-label="Đổi mẫu lịch" aria-haspopup="dialog">
-    <svg aria-hidden="true"><use href="#look-icon"/></svg>
-  </button>
+  <div id="dial-actions" role="group" aria-label="Tiện ích" hidden>
+    <div id="language" role="group" aria-label="Ngôn ngữ">
+      <button type="button" value="vi" lang="vi" aria-label="Tiếng Việt">Vi</button>
+      <button type="button" value="en" lang="en" aria-label="English">En</button>
+      <button type="button" value="ko" lang="ko" aria-label="한국어">Ko</button>
+    </div>
+    <button type="button" id="toggle-lunar" aria-pressed="false">
+      <span>Lịch âm</span><svg aria-hidden="true"><use href="#moon"/></svg>
+    </button>
+    <button type="button" id="open-looks" aria-haspopup="dialog" data-closes>
+      <span>Đổi mẫu lịch</span><svg aria-hidden="true"><use href="#look-icon"/></svg>
+    </button>
+    <button type="button" id="open-photo" aria-haspopup="dialog" data-closes>
+      <span>Đổi ảnh nền</span><svg aria-hidden="true"><use href="#photo-icon"/></svg>
+    </button>
+    <button type="button" id="capture" data-closes>
+      <span>Chụp ảnh lịch</span><svg aria-hidden="true"><use href="#camera"/></svg>
+    </button>
+  </div>
   <p id="look-message" role="status"></p>
-  <input type="file" id="photo-file" accept="image/*" hidden>
-</div>
-<div class="capture">
-  <button type="button" id="capture" title="Chụp ảnh lịch" aria-label="Chụp ảnh lịch và chép vào bộ nhớ tạm">
-    <svg aria-hidden="true"><use href="#camera"/></svg>
-  </button>
   <p id="capture-message" role="status"></p>
+  <input type="file" id="photo-file" accept="image/*" hidden>
 </div>
 <template id="date-button">
   <button type="button" class="day" tabindex="-1">
@@ -279,6 +285,7 @@
   <symbol id="camera" viewBox="0 0 24 24"><path d="M8.5 5.5 10 3.5h4l1.5 2H19a2.5 2.5 0 0 1 2.5 2.5v9.5A2.5 2.5 0 0 1 19 20H5a2.5 2.5 0 0 1-2.5-2.5V8A2.5 2.5 0 0 1 5 5.5Z"/><circle cx="12" cy="12.5" r="3.8"/></symbol>
   <symbol id="photo-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="m3.5 17.5 5-4.5 3.5 3 4-4.5 4.7 4.5"/></symbol>
   <symbol id="look-icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2.2-1 1.9-2.2-.5-1.8.5-3.3 2.4-3.3H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z"/><path d="M7.5 12h.1M9.5 7.8h.1M14.5 7.8h.1" stroke-width="2.8"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7Z"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="plane" viewBox="0 0 24 24"><path d="M21 3 2.7 10.4a.6.6 0 0 0 .04 1.14l7.03 2.7 2.7 7.04a.6.6 0 0 0 1.13.03L21 3Zm0 0L9.77 14.24"/></symbol>

@@ -3,6 +3,7 @@
 // background and misplaces box shadows in such images, so those go on the canvas.
 (() => {
   'use strict';
+  const {t} = DayMarkText;
   const button = document.getElementById('capture');
   const message = document.getElementById('capture-message');
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -161,7 +162,7 @@
     try {
       // Safari only accepts a clipboard write started directly by the click.
       await navigator.clipboard.write([new ClipboardItem({'image/png':picture})]);
-      say('Đã chép ảnh. Hãy dán vào nơi bạn muốn chia sẻ.');
+      say(t('Đã chép ảnh. Hãy dán vào nơi bạn muốn chia sẻ.'));
     } catch {
       try {
         const link = document.createElement('a');
@@ -169,9 +170,9 @@
         link.download = 'daymark.png';
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-        say('Trình duyệt không cho chép ảnh nên ảnh được tải xuống.');
+        say(t('Trình duyệt không cho chép ảnh nên ảnh được tải xuống.'));
       } catch {
-        say('Không chụp được ảnh. Hãy tải lại trang rồi thử lại.');
+        say(t('Không chụp được ảnh. Hãy tải lại trang rồi thử lại.'));
       }
     } finally {
       button.disabled = false;

@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const byId = id => document.getElementById(id);
+  const {t} = DayMarkText;
   const days = byId('days');
   const clear = byId('clear');
   const storageError = byId('storage');
@@ -19,7 +20,6 @@
   const previousKey = 'dau-ngay:marks:v1';
   const backupPrefix = 'dau-ngay:backup:';
   const draftsKey = 'dau-ngay:drafts:v1';
-  const weekday = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
   const pad = n => String(n).padStart(2, '0');
   const idFor = d => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
   const startOf = d => new Date(d.getFullYear(), d.getMonth(), 1);
@@ -36,7 +36,9 @@
   const uid = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
   const findTag = id => state.tags.find(tag => tag.id === id);
   const baseTag = id => defaults.find(tag => tag.id === id);
-  const tagName = tag => tag.label || colorNames.get(tag.color.toLowerCase()) || tag.color.toUpperCase();
+  // Built-in names are stored in Vietnamese and translated for display.
+  const colorName = color => t(colorNames.get(color.toLowerCase()) || color.toUpperCase());
+  const tagName = tag => tag.label === defaults[0].label ? t(tag.label) : tag.label || colorName(tag.color);
   const tagsFor = date => (state.marks[date] || []).map(findTag).filter(Boolean);
   const notesFor = date => state.notes[date] || [];
   let today = new Date();
@@ -208,11 +210,11 @@
   function renderFooter() {
     renderLegend();
     const count = days.querySelectorAll('.marked').length;
-    byId('count').textContent = count + ' ngày';
+    byId('count').textContent = t('{n} ngày', {n:count});
     clear.disabled = !count && !undo;
     clear.classList.toggle('undo', !!undo);
-    byId('action').textContent = undo ? 'Hoàn tác' : 'Xóa dấu';
-    clear.title = undo ? 'Khôi phục các dấu vừa xóa' : 'Xóa mọi dấu trong tháng, giữ lại ghi chú';
+    byId('action').textContent = t(undo ? 'Hoàn tác' : 'Xóa dấu');
+    clear.title = t(undo ? 'Khôi phục các dấu vừa xóa' : 'Xóa mọi dấu trong tháng, giữ lại ghi chú');
     clear.setAttribute('aria-label', clear.title);
   }
 
@@ -245,9 +247,9 @@
       button.style.setProperty('--bands', 'linear-gradient(90deg,' + segments + ')');
       button.style.setProperty('--on', light > 151 ? '#1e304b' : 'white');
     } else for (const name of ['--strokes', '--bands', '--on']) button.style.removeProperty(name);
-    const description = [button.dataset.label, labels.join(', '), messages.length ? messages.length+' ghi chú' : ''].filter(Boolean);
+    const description = [button.dataset.label, button.dataset.lunar, labels.join(', '), messages.length ? t('{n} ghi chú', {n:messages.length}) : ''].filter(Boolean);
     button.setAttribute('aria-label', description.join(' · '));
-    button.title = [labels.join(' · '), ...messages.map(n => n.text)].filter(Boolean).join('\n');
+    button.title = [button.dataset.lunar?.replace(/^./, first => first.toUpperCase()), labels.join(' · '), ...messages.map(n => n.text)].filter(Boolean).join('\n');
   }
 
   // Out-of-flow callouts are measured against the existing date grid.
@@ -374,7 +376,7 @@
       const bubble = el('button','speech');
       bubble.type = 'button';
       bubble.setAttribute('aria-haspopup','dialog');
-      bubble.setAttribute('aria-label', 'Ghi chú ' + day.dataset.label + ' — ' + list.map(n=>n.text).join(' · '));
+      bubble.setAttribute('aria-label', t('Ghi chú') + ' ' + day.dataset.label + ' — ' + list.map(n=>n.text).join(' · '));
       const tag = tagsFor(day.dataset.id)[0];
       bubble.style.setProperty('--accent',tag?.color || '#3079eb');
       const body = el('span','speech-body');
@@ -415,15 +417,70 @@
     writeState();
     renderFooter();
   }
+  // Lunar dates: a small number under each day, off until the user turns it on.
+  const lunarKey = 'dau-ngay:lunar:v1';
+  const lunarButton = byId('toggle-lunar');
+  let showLunar = false;
+  try {
+    showLunar = localStorage.getItem(lunarKey) === '1';
+  } catch {
+    // Lunar dates stay off.
+  }
+  function syncLunar() {
+    days.classList.toggle('lunar', showLunar);
+    lunarButton.setAttribute('aria-pressed', String(showLunar));
+  }
+  lunarButton.addEventListener('click', () => {
+    showLunar = !showLunar;
+    try {
+      if (showLunar) localStorage.setItem(lunarKey, '1');
+      else localStorage.removeItem(lunarKey);
+    } catch {
+      // The choice still applies until the page is reloaded.
+    }
+    syncLunar();
+    drawMonth();
+  });
+  function addLunar(cell, date) {
+    const lunar = showLunar && DayMarkLunar.convert(date, DayMarkText.language === 'ko' ? 9 : 7);
+    if (!lunar) return '';
+    // The month is shown where it is needed: at the start of a lunar or solar month.
+    const withMonth = lunar.day === 1 || date.getDate() === 1;
+    const text = el('span', 'lunar-day', withMonth ? DayMarkText.lunarShort(lunar) : String(lunar.day));
+    text.setAttribute('aria-hidden', 'true');
+    text.classList.toggle('special', lunar.day === 1 || lunar.day === 15);
+    cell.append(text);
+    return DayMarkText.lunarDate(lunar);
+  }
+  syncLunar();
+
+  function longAndShort([long, short]) {
+    return long === short ? [long] : [el('span', 'full', long), el('span', 'brief', short)];
+  }
+  function drawWeek() {
+    document.querySelector('.week').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(index => {
+      const cell = el('span');
+      cell.append(...longAndShort(DayMarkText.weekday(index)));
+      return cell;
+    }));
+  }
+
   function drawMonth() {
     const year = current.getFullYear();
     const month = current.getMonth();
     const offset = (current.getDay() + 6) % 7;
     const count = lastDay(current);
     const cells = Math.max(35, Math.ceil((offset + count) / 7) * 7);
-    byId('month').textContent = 'Tháng ' + (month + 1);
-    byId('year').textContent = year;
-    byId('heading').setAttribute('aria-label', 'Tháng ' + (month + 1) + ' năm ' + year);
+    const monthLabel = byId('month');
+    const yearLabel = byId('year');
+    monthLabel.replaceChildren(...longAndShort(DayMarkText.month(current)));
+    yearLabel.textContent = year;
+    // Korean dates start with the year.
+    if (DayMarkText.language === 'ko') {
+      yearLabel.append('년');
+      byId('heading').replaceChildren(yearLabel, ' ', monthLabel);
+    } else byId('heading').replaceChildren(monthLabel, ' ', yearLabel);
+    byId('heading').setAttribute('aria-label', DayMarkText.monthYear(current));
     byId('previous').disabled = year === 1000 && month === 0;
     byId('next').disabled = year === 9999 && month === 11;
     days.classList.toggle('six', cells === 42);
@@ -435,7 +492,8 @@
         const neighbor = document.createElement('span');
         neighbor.className = 'spill';
         neighbor.setAttribute('aria-hidden','true');
-        neighbor.textContent = date.getDate();
+        neighbor.append(el('span', 'digit', date.getDate()));
+        addLunar(neighbor, date);
         fragment.append(neighbor);
         continue;
       }
@@ -444,7 +502,9 @@
       button.dataset.n = String(n);
       button.querySelector('.digit').textContent = n;
       button.style.setProperty('--turn', ((n * 13 + month * 7) % 25 - 12) + 'deg');
-      button.dataset.label = weekday[date.getDay()] + ', ngày ' + n + ' tháng ' + (month + 1) + ' năm ' + year;
+      button.dataset.label = DayMarkText.fullDate(date);
+      const lunar = addLunar(button, date);
+      if (lunar) button.dataset.lunar = lunar;
       if (!viewing) button.setAttribute('aria-keyshortcuts','Shift+F10');
       if (button.dataset.id === idFor(today)) button.setAttribute('aria-current', 'date');
       if (n === tabDay) button.tabIndex = 0;
@@ -591,7 +651,7 @@
       const button = el('button', 'choose');
       button.type = 'button';
       button.setAttribute('aria-pressed', String(active));
-      button.title = tagName(tag) + (active ? ' · Bấm để sửa nhãn' : '');
+      button.title = tagName(tag) + (active ? ' · ' + t('Bấm để sửa nhãn') : '');
       button.append(swatch(tag.color, active), el('span', 'tag-name', tagName(tag)));
       button.addEventListener('click', () => {
         if (active) {
@@ -628,17 +688,18 @@
     }
   }
 
+  const shownLabel = tag => tag?.label ? tagName(tag) : '';
   function editColor(tag = null) {
     editedTag = tag?.id || null;
     const builtIn = baseTag(editedTag);
-    byId('color-title').textContent = tag ? 'Chỉnh sửa nhãn' : 'Thêm màu';
-    byId('save-color').textContent = tag ? 'Lưu' : 'Thêm màu';
+    byId('color-title').textContent = t(tag ? 'Chỉnh sửa nhãn' : 'Thêm màu');
+    byId('save-color').textContent = t(tag ? 'Lưu' : 'Thêm màu');
     byId('delete-color').hidden = !tag || !!builtIn;
     byId('choose-color').hidden = !!builtIn;
     hex.disabled = !!builtIn;
     const name = byId('tag-name');
-    name.value = tag?.label || '';
-    name.placeholder = builtIn ? builtIn.label : 'Ví dụ: Sinh nhật, lịch họp…';
+    name.value = shownLabel(tag);
+    name.placeholder = t(builtIn ? builtIn.label : 'Ví dụ: Sinh nhật, lịch họp…');
     const firstFree = suggestions.find(c => !state.tags.some(t => t.color === c));
     setColor(tag?.color || firstFree || suggestions[0]);
     colors.showModal();
@@ -650,12 +711,18 @@
     const button = el('button');
     button.type = 'button';
     button.dataset.hex = color;
-    button.title = colorNames.get(color) + ' · ' + color.toUpperCase();
-    button.setAttribute('aria-label', colorNames.get(color));
     button.append(swatch(color, true));
     button.addEventListener('click', () => setColor(color));
     byId('suggestions').append(button);
   }
+  function nameSuggestions() {
+    for (const button of byId('suggestions').children) {
+      const name = colorName(button.dataset.hex);
+      button.title = name + ' · ' + button.dataset.hex.toUpperCase();
+      button.setAttribute('aria-label', name);
+    }
+  }
+  nameSuggestions();
   picker.addEventListener('input', () => setColor(picker.value));
   hex.addEventListener('input', () => setColor('#' + hex.value.replace(/^#/, ''), false));
   byId('add-color').addEventListener('click', () => editColor());
@@ -668,7 +735,8 @@
     } else {
       const tag = findTag(id);
       if (!tag) return colors.close();
-      tag.label = label;
+      // An unchanged built-in name keeps following the language.
+      if (label !== shownLabel(tag)) tag.label = label;
       if (!baseTag(id)) tag.color = picker.value;
     }
     state.active = id;
@@ -692,9 +760,9 @@
     const tag = findTag(id);
     if (!tag || baseTag(id)) return;
     const count = Object.values(state.marks).filter(list => list.includes(id)).length;
-    confirmRemove('Xóa màu này?', count
-      ? 'Nhãn “' + tagName(tag) + '” sẽ bị gỡ khỏi ' + count + ' ngày. Các màu khác và ghi chú vẫn được giữ.'
-      : 'Nhãn “' + tagName(tag) + '” sẽ bị xóa khỏi bảng màu.', () => {
+    confirmRemove(t('Xóa màu này?'), t(count
+      ? 'Nhãn “{name}” sẽ bị gỡ khỏi {n} ngày. Các màu khác và ghi chú vẫn được giữ.'
+      : 'Nhãn “{name}” sẽ bị xóa khỏi bảng màu.', {name:tagName(tag), n:count}), () => {
       forgetUndo();
       state.tags = state.tags.filter(t => t.id !== id);
       if (state.active === id) state.active = 'blue';
@@ -748,7 +816,7 @@
     toggleMark(button, state.active);
   });
 
-  const clock = new Intl.DateTimeFormat('vi-VN', {hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const clock = time => time.toLocaleTimeString(DayMarkText.locale, {hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   function positionNotes() {
     if (!notes.open || !noteAnchor) return;
     const viewport = window.visualViewport;
@@ -811,8 +879,8 @@
     editingId = note?.id || null;
     byId('editing').hidden = !note;
     message.value = drafts.get(editingId || noteDay) ?? note?.text ?? '';
-    send.setAttribute('aria-label', note ? 'Lưu ghi chú' : 'Gửi ghi chú');
-    send.title = note ? 'Lưu ghi chú' : 'Gửi ghi chú';
+    send.setAttribute('aria-label', t(note ? 'Lưu ghi chú' : 'Gửi ghi chú'));
+    send.title = t(note ? 'Lưu ghi chú' : 'Gửi ghi chú');
     send.replaceChildren(icon(note ? 'check' : 'plane'));
     resizeComposer();
     message.focus({preventScroll:true});
@@ -831,7 +899,7 @@
   });
 
   function renderThread(toBottom = false) {
-    const tags = tagsFor(noteDay).filter(t => state.tags.length > 1 || tagName(t) !== defaults[0].label);
+    const tags = tagsFor(noteDay).filter(tag => state.tags.length > 1 || tag.label !== defaults[0].label);
     const row = byId('day-tags');
     row.hidden = tags.length === 0;
     row.replaceChildren();
@@ -844,7 +912,7 @@
     const frag = document.createDocumentFragment();
     if (!list.length) {
       const blank = el('div', 'blank');
-      blank.append(icon('bubble'), el('p', '', 'Chưa có ghi chú'));
+      blank.append(icon('bubble'), el('p', '', t('Chưa có ghi chú')));
       frag.append(blank);
     }
     list.forEach((note,index) => {
@@ -852,17 +920,17 @@
       const card = el('div', 'chat-text');
       card.append(el('p', '', note.text));
       const time = new Date(note.at);
-      const stamp = isNaN(time) ? '' : clock.format(time);
+      const stamp = isNaN(time) ? '' : clock(time);
       const meta = el('div', 'meta');
-      const text = el('span', '', (note.updated ? 'Đã sửa · ' : '') + stamp);
-      text.title = time.toLocaleString('vi-VN');
+      const text = el('span', '', (note.updated ? t('Đã sửa') + ' · ' : '') + stamp);
+      text.title = time.toLocaleString(DayMarkText.locale);
       meta.append(text,
-        iconButton('pencil','Sửa ghi chú ' + (index+1), () => {
+        iconButton('pencil',t('Sửa ghi chú {n}', {n:index+1}), () => {
           const currentNote = notesFor(noteDay).find(n => n.id === note.id);
           if (currentNote) startEditing(currentNote);
         }),
-        iconButton('bin','Xóa ghi chú ' + (index+1), () => {
-          confirmRemove('Xóa ghi chú?', note.text, () => {
+        iconButton('bin',t('Xóa ghi chú {n}', {n:index+1}), () => {
+          confirmRemove(t('Xóa ghi chú?'), note.text, () => {
             state.notes[noteDay] = notesFor(noteDay).filter(n => n.id !== note.id);
             if (state.notes[noteDay].length === 0) delete state.notes[noteDay];
             drafts.delete(note.id);
@@ -931,7 +999,6 @@
   const shareLink = byId('share-link');
   const shareCopy = byId('share-copy');
   const shareSend = byId('share-send');
-  const guide = byId('guide').textContent;
   const longLink = 2000;
   let shareRun = 0;
   let copiedTimer;
@@ -955,14 +1022,14 @@
     const withNotes = byId('share-notes');
     const data = snapshot(!byId('scope-month').checked, withNotes.checked);
     withNotes.disabled = !data.noteCount;
-    byId('share-notes-label').textContent = 'Kèm ghi chú (' + data.noteCount + ')';
+    byId('share-notes-label').textContent = t('Kèm ghi chú ({n})', {n:data.noteCount});
     const empty = !Object.keys(data.marks).length && !Object.keys(data.notes).length;
     clearTimeout(copiedTimer);
-    shareCopy.textContent = 'Sao chép link';
+    shareCopy.textContent = t('Sao chép link');
     shareCopy.disabled = shareSend.disabled = true;
     shareLink.value = '';
     if (empty) {
-      byId('share-hint').textContent = 'Chưa có ngày nào được đánh dấu trong phần này.';
+      byId('share-hint').textContent = t('Chưa có ngày nào được đánh dấu trong phần này.');
       return;
     }
     const hash = await DayMarkShare.encode(data);
@@ -971,16 +1038,16 @@
     shareCopy.disabled = shareSend.disabled = false;
     const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     byId('share-hint').textContent = local
-      ? 'Bạn đang chạy DayMark trên máy này nên người khác không mở được link. Hãy tạo link từ trang DayMark trên web.'
+      ? t('Bạn đang chạy DayMark trên máy này nên người khác không mở được link. Hãy tạo link từ trang DayMark trên web.')
       : shareLink.value.length > longLink
-        ? 'Link khá dài (' + shareLink.value.length + ' ký tự), một số ứng dụng có thể cắt mất. Hãy thử bỏ ghi chú hoặc chỉ chia sẻ một tháng.'
+        ? t('Link khá dài ({n} ký tự), một số ứng dụng có thể cắt mất. Hãy thử bỏ ghi chú hoặc chỉ chia sẻ một tháng.', {n:shareLink.value.length})
         : '';
   }
 
   byId('share').addEventListener('click', () => {
     byId('scope-month').checked = true;
     byId('share-notes').checked = true;
-    byId('scope-month-label').textContent = 'Tháng ' + (current.getMonth() + 1) + ' năm ' + current.getFullYear();
+    byId('scope-month-label').textContent = DayMarkText.monthYear(current);
     shareSend.hidden = !navigator.share;
     updateShareLink();
     sharing.showModal();
@@ -990,28 +1057,31 @@
   shareCopy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(shareLink.value);
-      shareCopy.textContent = 'Đã sao chép';
+      shareCopy.textContent = t('Đã sao chép');
       clearTimeout(copiedTimer);
-      copiedTimer = setTimeout(() => { shareCopy.textContent = 'Sao chép link'; }, 2500);
+      copiedTimer = setTimeout(() => { shareCopy.textContent = t('Sao chép link'); }, 2500);
     } catch {
       shareLink.focus();
       shareLink.select();
-      byId('share-hint').textContent = 'Trình duyệt chặn sao chép tự động. Link đã được chọn sẵn, hãy sao chép thủ công.';
+      byId('share-hint').textContent = t('Trình duyệt chặn sao chép tự động. Link đã được chọn sẵn, hãy sao chép thủ công.');
     }
   });
   shareSend.addEventListener('click', () => {
     // Closing the system share sheet rejects the promise; there is nothing to fix.
-    navigator.share({title:'Lịch DayMark', url:shareLink.value}).catch(() => {});
+    navigator.share({title:t('Lịch DayMark'), url:shareLink.value}).catch(() => {});
   });
 
+  function describeMode() {
+    document.title = viewing ? t('Lịch được chia sẻ') + ' · DayMark' : 'DayMark';
+    byId('guide').textContent = t(viewing
+      ? 'Lịch chỉ xem. Dùng phím mũi tên để di chuyển, phím cách để đọc ghi chú của ngày.'
+      : 'Chọn màu, sau đó chọn ngày để thêm hoặc bỏ nhãn. Dùng phím mũi tên để di chuyển, phím cách để thêm hoặc bỏ nhãn, Shift và F10 để ghi chú. Bấm vào bong bóng để xem và sửa ghi chú.');
+  }
   function setViewing(value, month) {
     viewing = value;
     document.body.classList.toggle('viewing', viewing);
-    document.title = viewing ? 'Lịch được chia sẻ · DayMark' : 'DayMark';
     byId('shared-banner').hidden = !viewing;
-    byId('guide').textContent = viewing
-      ? 'Lịch chỉ xem. Dùng phím mũi tên để di chuyển, phím cách để đọc ghi chú của ngày.'
-      : guide;
+    describeMode();
     for (const id of ['add-color', 'share', 'clear']) byId(id).hidden = viewing;
     renderPalette();
     show(month);
@@ -1043,7 +1113,7 @@
     if (!data) {
       if (viewing) leaveShared();
       else dropShareHash();
-      shareMessage.textContent = 'Không mở được link chia sẻ. Link có thể bị cắt mất một phần, hãy nhờ người gửi chia sẻ lại.';
+      shareMessage.textContent = t('Không mở được link chia sẻ. Link có thể bị cắt mất một phần, hãy nhờ người gửi chia sẻ lại.');
       return;
     }
     // The draft of an open edit is already saved; keep it tied to its own note.
@@ -1092,8 +1162,8 @@
     dropShareHash();
     setViewing(false, sharedMonth());
     shareMessage.textContent = !saved ? '' : changed.size
-      ? 'Đã thêm ' + changed.size + ' ngày vào lịch của bạn.'
-      : 'Lịch của bạn đã có sẵn các ngày này.';
+      ? t('Đã thêm {n} ngày vào lịch của bạn.', {n:changed.size})
+      : t('Lịch của bạn đã có sẵn các ngày này.');
   });
   window.addEventListener('hashchange', openShared);
 
@@ -1122,7 +1192,16 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshToday();
   });
+  DayMarkText.onChange(() => {
+    shareMessage.textContent = '';
+    describeMode();
+    nameSuggestions();
+    renderPalette();
+    drawWeek();
+    drawMonth();
+  });
   renderPalette();
+  drawWeek();
   drawMonth();
   refreshToday();
   openShared();

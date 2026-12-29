@@ -2,7 +2,7 @@
 
 **Dùng ngay:** [luongic.github.io/daymark](https://luongic.github.io/daymark/)
 
-Lịch tháng bằng tiếng Việt để đánh dấu nhiều ngày theo màu và đọc ghi chú ngay trên lịch. DayMark chạy bằng HTML, CSS và JavaScript thuần. Toàn bộ hình ảnh và phông chữ đi kèm mã nguồn.
+Lịch tháng có giao diện tiếng Việt, Anh và Hàn để đánh dấu nhiều ngày theo màu và đọc ghi chú ngay trên lịch. DayMark chạy bằng HTML, CSS và JavaScript thuần. Toàn bộ hình ảnh và phông chữ đi kèm mã nguồn.
 
 ## Chạy trên máy
 
@@ -30,9 +30,24 @@ Mở [DayMark trên máy](http://127.0.0.1:8000/) và nhấn `Ctrl+C` trong Term
 - **Xóa dấu** áp dụng cho tháng đang xem và giữ nguyên ghi chú. Bấm **Hoàn tác** trong 7 giây để khôi phục các dấu vừa xóa. Bạn vẫn hoàn tác được sau khi chuyển tháng, và lịch sẽ quay về tháng vừa khôi phục. Đánh dấu một ngày hoặc xóa một màu trong lúc chờ sẽ kết thúc lượt hoàn tác.
 - Khi đang chọn một ngày bằng bàn phím, dùng các phím mũi tên để di chuyển, phím cách để đánh dấu và `Shift+F10` để ghi chú.
 
+## Nút tiện ích
+
+Bấm nút **+** ở góc dưới bên phải để mở các tiện ích: ngôn ngữ, lịch âm, mẫu lịch, ảnh nền và chụp ảnh lịch. Bấm ra ngoài hoặc nhấn `Esc` để đóng.
+
+Chọn **Vi**, **En** hoặc **Ko** để đổi ngôn ngữ. Trang mở bằng tiếng Việt cho đến khi bạn chọn, và lựa chọn được nhớ trong trình duyệt. Ghi chú và tên nhãn bạn tự đặt được giữ nguyên. Người nhận link chia sẻ xem lịch bằng ngôn ngữ họ đã chọn trên máy của họ.
+
+## Lịch âm
+
+Mở nút **+** rồi bấm **Lịch âm** để hiện hoặc ẩn ngày âm nhỏ dưới mỗi ngày dương. Lịch âm được ẩn sẵn, và lựa chọn được nhớ trong trình duyệt.
+
+- Mùng 1 và ngày rằm có màu đỏ. Mùng 1 và ngày đầu tháng dương hiện kèm tháng, ví dụ `1/6` là mùng 1 tháng 6. Chữ `N` nghĩa là tháng nhuận. Giao diện tiếng Anh và tiếng Hàn viết tháng trước, và đánh dấu tháng nhuận bằng `L` và `윤`.
+- Rê chuột vào một ngày để xem đầy đủ, ví dụ “Âm lịch 1 tháng 1 năm Đinh Mùi”.
+- Ngày âm được tính theo múi giờ Việt Nam (UTC+7) cho các năm 1900–2199, nên có thể lệch lịch Trung Quốc. Riêng giao diện tiếng Hàn dùng lịch âm Hàn Quốc (UTC+9), nên một số tháng lệch một ngày so với lịch Việt Nam. Ví dụ, năm 2027 Tết Việt Nam là 6/2 còn Seollal là 7/2. Trước năm 1968, lịch in tại Việt Nam có thể khác một ngày do khi đó dùng múi giờ khác.
+- Ảnh chụp có ngày âm khi lịch âm đang bật. Người nhận link chia sẻ tự bật hoặc tắt trên máy của họ.
+
 ## Ảnh nền và mẫu lịch
 
-Hai nút ở góc dưới bên trái dùng để đổi giao diện.
+Hai mục này nằm trong nút **+**.
 
 - **Đổi ảnh nền** nhận ảnh từ máy của bạn. Ảnh lớn được thu nhỏ còn tối đa 2.560 px mỗi chiều.
 - **Đổi mẫu lịch** có sáu mẫu, mỗi mẫu có kiểu đánh dấu riêng: Lò xo (khoanh bút), Tối giản (chấm tròn), Vở kẻ (bút dạ quang), Đêm sao (vòng sáng), Pixel (khung vuông) và Ngọt ngào (trái tim).
@@ -53,7 +68,11 @@ Bấm **Chia sẻ**, chọn tháng đang xem hoặc toàn bộ lịch, rồi sao
 
 ## Chụp ảnh lịch
 
-Bấm nút máy ảnh ở góc dưới bên phải để chép ảnh PNG của lịch vào bộ nhớ tạm, rồi dán vào nơi cần chia sẻ. Ảnh luôn được cắt sát quanh tấm lịch, dù cửa sổ rộng hay hẹp. Ảnh chỉ gồm tên tháng, các ngày, dấu và bong bóng ghi chú đang hiện; thanh màu và các nút được bỏ đi. Khi tháng đó dùng từ hai màu, ảnh có thêm một dòng chú thích màu nhỏ dưới tên tháng. Ảnh có dòng chữ mờ “DayMark by luongic” ở chân ảnh. Hãy chọn kiểu ghi chú **Biểu tượng** trước nếu không muốn chia sẻ nội dung đó. Nếu trình duyệt không cho chép, ảnh được tải xuống thành `daymark.png`.
+Mở nút **+** rồi bấm **Chụp ảnh lịch** để chép ảnh PNG của lịch vào bộ nhớ tạm, rồi dán vào nơi cần chia sẻ. Ảnh luôn được cắt sát quanh tấm lịch, dù cửa sổ rộng hay hẹp. Ảnh chỉ gồm tên tháng, các ngày, dấu và bong bóng ghi chú đang hiện; thanh màu và các nút được bỏ đi. Khi tháng đó dùng từ hai màu, ảnh có thêm một dòng chú thích màu nhỏ dưới tên tháng. Ảnh có dòng chữ mờ “DayMark by luongic” ở chân ảnh. Hãy chọn kiểu ghi chú **Biểu tượng** trước nếu không muốn chia sẻ nội dung đó. Nếu trình duyệt không cho chép, ảnh được tải xuống thành `daymark.png`.
+
+## Thêm hoặc sửa bản dịch
+
+Tiếng Việt là bản gốc và nằm ngay trong `index.html` và các tệp `.js`. Mỗi dòng trong `i18n.js` gồm câu tiếng Việt, bản tiếng Anh và bản tiếng Hàn. Khi sửa một câu tiếng Việt, hãy sửa cả câu tương ứng trong `i18n.js`, nếu không câu đó sẽ hiện bằng tiếng Việt ở mọi ngôn ngữ.
 
 ## Đưa lên Git
 
@@ -78,7 +97,7 @@ git push -u origin main
 
 DayMark lưu dấu ngày, nhãn màu và ghi chú trong `localStorage` của trình duyệt. Các dữ liệu này nằm ngoài kho Git. Khi đổi tên miền, cổng hoặc trình duyệt, lịch ở địa chỉ mới sẽ có vùng lưu trữ riêng. Xóa dữ liệu trang web có thể làm mất các ghi chú đã lưu.
 
-Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`.
+Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`. Trạng thái bật lịch âm và ngôn ngữ nằm ở khóa `dau-ngay:lunar:v1` và `dau-ngay:language:v1`.
 
 Bản nháp ghi chú nằm trong `sessionStorage` với khóa `dau-ngay:drafts:v1`. Mỗi tab có bản nháp riêng và bản nháp mất khi đóng tab.
 
@@ -93,7 +112,10 @@ Mã nguồn giữ các khóa `dau-ngay:calendar:v2` và `dau-ngay:marks:v1` đ�
 | `index.html` | Giao diện, hộp thoại và các biểu tượng tương tác |
 | `calendar.js` | Lịch, đánh dấu, nhãn màu, ghi chú, lưu trữ và chế độ chỉ xem |
 | `look.js` | Đổi ảnh nền và mẫu lịch |
-| `looks.css` | Kiểu dáng của các mẫu lịch và cách đánh dấu |
+| `looks.css` | Nút tiện ích, kiểu dáng của các mẫu lịch và cách đánh dấu |
+| `i18n.js` | Bản dịch tiếng Anh, tiếng Hàn và định dạng ngày tháng |
+| `dial.js` | Đóng, mở nút tiện ích |
+| `lunar.js` | Đổi ngày dương sang ngày âm Việt Nam hoặc Hàn Quốc |
 | `share.js` | Đóng gói lịch vào link chia sẻ và kiểm tra link khi mở |
 | `capture.js` | Chụp lịch thành ảnh PNG và chép vào bộ nhớ tạm |
 | `calendar.css` | Bố cục lịch, ngày và kiểu chữ |

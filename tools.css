@@ -516,27 +516,34 @@ input::placeholder,textarea::placeholder{color:#748398;opacity:1}
 .viewing .day:not(.has-notes){cursor:default}
 @media(hover:hover){.viewing .day:not(.marked):hover::before{background:none}}
 
-.capture{
-  position:fixed;z-index:2;display:flex;flex-direction:row-reverse;align-items:center;gap:.6rem;
-  right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));
-  max-width:calc(100vw - 2rem);pointer-events:none;
-}
-#capture{
-  pointer-events:auto;flex:none;width:2.9rem;height:2.9rem;border-radius:50%;
-  background:#fff;color:#34557f;box-shadow:0 4px 14px #12375447,0 1px 3px #12375433;
-}
-#capture svg{width:1.45rem;height:1.45rem;stroke-width:1.85}
-#capture:disabled{color:#92a0b3;cursor:progress}
-@media(hover:hover){#capture:enabled:hover{background:#edf5ff;color:var(--blue)}}
-#capture-message:not(:empty){
-  padding:.55rem .9rem;border-radius:.9rem;background:#fff;
-  font-size:.92rem;box-shadow:0 4px 14px #12375447;
-}
-/* The sheet nearly fills a narrow window: the button sits below it, not over it. */
-@media(max-width:900px){
-  body{position:relative}
-  .capture{position:absolute}
-  main{padding-bottom:calc(4.9rem + env(safe-area-inset-bottom))}
+/* Lunar dates under the day numbers */
+#days.lunar{--up:.5rem;--down:.72rem}
+#days.lunar .digit{transform:translateY(calc(-1 * var(--up)));font-size:1.25rem;line-height:1}
+.lunar-day{z-index:1;transform:translateY(var(--down));font-size:.72rem;line-height:1;color:var(--muted);pointer-events:none}
+.spill .lunar-day{color:inherit}
+.lunar-day.special{color:var(--sunday)}
+.marked .lunar-day{color:var(--ink)}
+.marked .lunar-day.special{color:color-mix(in srgb,var(--sunday) 78%,var(--ink))}
+.spill .special{opacity:.55}
+#days.lunar .day[aria-current]::after{display:none}
+#days.lunar .day[aria-current] .digit{text-decoration:underline;text-decoration-thickness:.13em;text-underline-offset:.12em}
+#days.lunar.six{--up:.45rem;--down:.6rem}
+#days.lunar.six .digit{font-size:1.15rem}
+/* A note label covers the bottom of the cell, so both numbers get smaller and move up. */
+#days.lunar[data-view=label] .day.has-notes{--up:.58rem;--down:.24rem}
+#days.lunar[data-view=label] .day.has-notes .digit{font-size:1.05rem}
+#days.lunar[data-view=label] .has-notes .lunar-day{font-size:.64rem}
+#days.lunar.six[data-view=label] .day.has-notes{--up:.6rem;--down:-.02rem}
+#days.lunar.six[data-view=label] .day.has-notes .digit{font-size:.88rem}
+@media(max-width:650px){
+  #days.lunar,#days.lunar.six{--up:.36rem;--down:.56rem}
+  #days.lunar .digit,#days.lunar.six .digit{font-size:1.02rem}
+  .lunar-day{font-size:.6rem}
+  #days.lunar[data-view=label] .day.has-notes{--up:.46rem;--down:.18rem}
+  #days.lunar[data-view=label] .day.has-notes .digit{font-size:.88rem}
+  #days.lunar[data-view=label] .has-notes .lunar-day{font-size:.55rem}
+  #days.lunar.six[data-view=label] .day.has-notes{--up:.56rem;--down:-.02rem}
+  #days.lunar.six[data-view=label] .day.has-notes .digit{font-size:.8rem}
 }
 
 /* Screenshots show the calendar only. A copied <noscript> would be visible there. */

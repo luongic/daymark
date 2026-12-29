@@ -2,6 +2,7 @@
 window.DayMarkLook = (() => {
   'use strict';
   const byId = id => document.getElementById(id);
+  const {t, bind} = DayMarkText;
   const main = document.querySelector('main');
   const lookKey = 'dau-ngay:look:v1';
   const photoFlag = 'dau-ngay:photo:v1';
@@ -58,9 +59,9 @@ window.DayMarkLook = (() => {
     const sample = byId('look-sample').content.firstElementChild.cloneNode(true);
     sample.className += ' ' + classFor(name);
     const text = document.createElement('strong');
-    text.textContent = title;
+    bind(text, null, title);
     const detail = document.createElement('small');
-    detail.textContent = marker;
+    bind(detail, null, marker);
     button.append(sample, text, detail);
     button.addEventListener('click', () => {
       applyLook(name);
@@ -142,7 +143,7 @@ window.DayMarkLook = (() => {
     try {
       blob = await preparePhoto(source);
     } catch {
-      say('Không mở được ảnh này. Hãy thử ảnh JPG, PNG hoặc WebP.');
+      say(t('Không mở được ảnh này. Hãy thử ảnh JPG, PNG hoặc WebP.'));
       return;
     }
     showPhoto(blob);
@@ -150,16 +151,16 @@ window.DayMarkLook = (() => {
       const bytes = await blob.arrayBuffer();
       await photoStore('readwrite', store => store.put(bytes, 'photo'));
       remember(photoFlag, '1');
-      say('Đã đổi ảnh nền.');
+      say(t('Đã đổi ảnh nền.'));
     } catch {
-      say('Đã đổi ảnh nền, nhưng trình duyệt không lưu được cho lần sau.');
+      say(t('Đã đổi ảnh nền, nhưng trình duyệt không lưu được cho lần sau.'));
     }
   });
   byId('photo-reset').addEventListener('click', async () => {
     byId('photo').close();
     showPhoto(null);
     remember(photoFlag, null);
-    say('Đã dùng lại nền mặc định.');
+    say(t('Đã dùng lại nền mặc định.'));
     await photoStore('readwrite', store => store.delete('photo')).catch(() => {});
   });
 
