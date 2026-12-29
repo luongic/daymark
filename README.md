@@ -19,8 +19,13 @@ Mở [DayMark trên máy](http://127.0.0.1:8000/) và nhấn `Ctrl+C` trong Term
 - Bấm một ngày để đánh dấu xanh dương. Bấm lại để bỏ dấu.
 - Bấm **Thêm màu** để chọn một màu gợi ý hoặc nhập mã HEX. Từ hai màu, bảng màu sẽ hiện. Bấm lại vào màu đang chọn để sửa nhãn, kể cả **Xanh dương**. Riêng màu này chỉ đổi được tên.
 - Để thêm nhãn thứ hai cho cùng một ngày, chọn màu khác rồi bấm vào ngày đó. Mỗi ngày chỉ được tính một lần.
-- Nhấp chuột phải hoặc nhấn giữ một ngày để viết ghi chú. Bấm bong bóng để đọc và sửa. **Ẩn ghi chú** giúp chọn các ngày nằm dưới bong bóng.
-- Trên điện thoại, bong bóng được ẩn sẵn và ngày có ghi chú hiện một biểu tượng nhỏ. Chạm biểu tượng hoặc nhấn giữ ngày để đọc và sửa, hoặc bấm **Hiện ghi chú** để xem mọi bong bóng.
+- Nhấp chuột phải hoặc nhấn giữ một ngày để viết ghi chú. Bấm bong bóng để đọc và sửa.
+- Bấm **Kiểu ghi chú** ở chân lịch để chọn cách hiện ghi chú. Nút này có khi tháng đang xem có ghi chú, và lựa chọn được nhớ trong trình duyệt.
+  - **Đầy đủ**: bong bóng hiện hết nội dung. Đây là kiểu mặc định trên máy tính.
+  - **Một dòng**: bong bóng nhỏ, nội dung dài được rút gọn.
+  - **Dưới ngày**: nhãn nhỏ nằm trong ô của ngày, không che ngày khác.
+  - **Biểu tượng**: ẩn nội dung, chỉ hiện một biểu tượng nhỏ. Đây là kiểu mặc định trên điện thoại. Chạm biểu tượng hoặc nhấn giữ ngày để đọc và sửa.
+- Ở hai kiểu rút gọn, `+1` nghĩa là ngày đó còn một ghi chú nữa. Rê chuột để đọc nhanh, hoặc bấm để mở.
 - Nội dung đang viết hoặc đang sửa được giữ làm bản nháp khi đóng hộp thoại hay tải lại trang. Mở lại ngày đó để viết tiếp, hoặc bấm **Hủy sửa** để bỏ phần đang sửa.
 - **Xóa dấu** áp dụng cho tháng đang xem và giữ nguyên ghi chú. Bấm **Hoàn tác** trong 7 giây để khôi phục các dấu vừa xóa. Bạn vẫn hoàn tác được sau khi chuyển tháng, và lịch sẽ quay về tháng vừa khôi phục. Đánh dấu một ngày hoặc xóa một màu trong lúc chờ sẽ kết thúc lượt hoàn tác.
 - Khi đang chọn một ngày bằng bàn phím, dùng các phím mũi tên để di chuyển, phím cách để đánh dấu và `Shift+F10` để ghi chú.
@@ -38,7 +43,7 @@ Mỗi hộp thoại có nút **Về mặc định** để quay lại nền đồ
 
 ## Chia sẻ lịch
 
-Bấm **Chia sẻ**, chọn tháng đang xem hoặc toàn bộ lịch, rồi sao chép link để gửi. Ghi chú chỉ được kèm theo khi bạn bật **Kèm ghi chú**.
+Bấm **Chia sẻ**, chọn tháng đang xem hoặc toàn bộ lịch, rồi sao chép link để gửi. Ghi chú được kèm sẵn trong link; hãy tắt **Kèm ghi chú** nếu không muốn người khác đọc.
 
 - Người nhận xem lịch ở chế độ chỉ xem. Lịch của họ giữ nguyên cho đến khi họ bấm **Thêm vào lịch của tôi**, và khi đó dữ liệu được gộp thêm chứ không ghi đè.
 - Link là bản chụp tại lúc tạo. Khi lịch thay đổi, hãy gửi link mới.
@@ -48,7 +53,7 @@ Bấm **Chia sẻ**, chọn tháng đang xem hoặc toàn bộ lịch, rồi sao
 
 ## Chụp ảnh lịch
 
-Bấm nút máy ảnh ở góc dưới bên phải để chép ảnh PNG của lịch vào bộ nhớ tạm, rồi dán vào nơi cần chia sẻ. Ảnh luôn được cắt sát quanh tấm lịch, dù cửa sổ rộng hay hẹp. Ảnh chỉ gồm tên tháng, các ngày, dấu và bong bóng ghi chú đang hiện; thanh màu và các nút được bỏ đi. Khi tháng đó dùng từ hai màu, ảnh có thêm một dòng chú thích màu nhỏ dưới tên tháng. Ảnh có dòng chữ mờ “DayMark by luongic” ở chân ảnh. Hãy bấm **Ẩn ghi chú** trước nếu không muốn chia sẻ nội dung đó. Nếu trình duyệt không cho chép, ảnh được tải xuống thành `daymark.png`.
+Bấm nút máy ảnh ở góc dưới bên phải để chép ảnh PNG của lịch vào bộ nhớ tạm, rồi dán vào nơi cần chia sẻ. Ảnh luôn được cắt sát quanh tấm lịch, dù cửa sổ rộng hay hẹp. Ảnh chỉ gồm tên tháng, các ngày, dấu và bong bóng ghi chú đang hiện; thanh màu và các nút được bỏ đi. Khi tháng đó dùng từ hai màu, ảnh có thêm một dòng chú thích màu nhỏ dưới tên tháng. Ảnh có dòng chữ mờ “DayMark by luongic” ở chân ảnh. Hãy chọn kiểu ghi chú **Biểu tượng** trước nếu không muốn chia sẻ nội dung đó. Nếu trình duyệt không cho chép, ảnh được tải xuống thành `daymark.png`.
 
 ## Đưa lên Git
 
@@ -73,7 +78,7 @@ git push -u origin main
 
 DayMark lưu dấu ngày, nhãn màu và ghi chú trong `localStorage` của trình duyệt. Các dữ liệu này nằm ngoài kho Git. Khi đổi tên miền, cổng hoặc trình duyệt, lịch ở địa chỉ mới sẽ có vùng lưu trữ riêng. Xóa dữ liệu trang web có thể làm mất các ghi chú đã lưu.
 
-Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch đang chọn nằm ở khóa `dau-ngay:look:v1` trong `localStorage`.
+Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`.
 
 Bản nháp ghi chú nằm trong `sessionStorage` với khóa `dau-ngay:drafts:v1`. Mỗi tab có bản nháp riêng và bản nháp mất khi đóng tab.
 

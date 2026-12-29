@@ -93,7 +93,7 @@ body.photo::before{background:var(--photo,none) center/cover no-repeat #b2dcff}
 .look-night .binding{display:none}
 .look-night .calendar::before,.look-night .calendar::after,.look-night .sheet{box-shadow:none}
 .look-night .spill{color:#56658a}
-.look-night .step,.look-night footer,.look-night .tip,.look-night #toggle-notes,.look-night #legend:not(:empty){color:#b7c5e0}
+.look-night .step,.look-night footer,.look-night .tip,.look-night #open-note-view,.look-night #legend:not(:empty){color:#b7c5e0}
 .look-night #clear:disabled{color:#64739a}
 .look-night .tag{border-color:#46567c;color:#c4d0e8;--tint:color-mix(in srgb,var(--color) 24%,#1f2b4a)}
 .look-night .tag.active,.look-night .tag.active.pale{background:var(--tint);border-color:var(--color);color:#fff}

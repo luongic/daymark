@@ -247,33 +247,51 @@
     } else for (const name of ['--strokes', '--bands', '--on']) button.style.removeProperty(name);
     const description = [button.dataset.label, labels.join(', '), messages.length ? messages.length+' ghi chú' : ''].filter(Boolean);
     button.setAttribute('aria-label', description.join(' · '));
-    button.title = labels.join(' · ');
+    button.title = [labels.join(' · '), ...messages.map(n => n.text)].filter(Boolean).join('\n');
   }
 
   // Out-of-flow callouts are measured against the existing date grid.
   const layer = el('div', 'floating-notes');
-  const visibility = byId('toggle-notes');
-  // Bubbles cover too many days on a phone, so they start folded into icons.
+  const noteViewKey = 'dau-ngay:note-view:v1';
+  const noteViews = ['full', 'line', 'label', 'icon'];
+  const noteViewDialog = byId('note-view');
+  const noteViewButtons = [...document.querySelectorAll('#note-view-list button')];
   const phone = matchMedia('(max-width:650px), (pointer:coarse) and (max-height:500px)');
-  let showBubbles = !phone.matches;
-  let entries = [];
-  function syncVisibility() {
-    byId('note-tip').hidden = viewing || entries.length > 0;
-    visibility.hidden = !entries.length;
-    layer.hidden = !showBubbles;
-    days.classList.toggle('folded', !showBubbles);
-    byId('visibility-label').textContent = showBubbles ? 'Ẩn ghi chú' : 'Hiện ghi chú';
-    visibility.classList.toggle('folded', !showBubbles);
-    if (showBubbles) placeBubbles();
+  let chosenView = null;
+  try {
+    chosenView = localStorage.getItem(noteViewKey);
+  } catch {
+    // The default view is used.
   }
-  visibility.addEventListener('click', () => {
-    showBubbles = !showBubbles;
-    syncVisibility();
+  let entries = [];
+  // Bubbles cover too many days on a phone, so notes start as icons there. In a
+  // shared calendar they start as labels, so the reader sees that notes exist.
+  function noteView() {
+    if (noteViews.includes(chosenView)) return chosenView;
+    if (!phone.matches) return 'full';
+    return viewing ? 'label' : 'icon';
+  }
+  function syncNoteView() {
+    const view = noteView();
+    byId('note-tip').hidden = viewing || entries.length > 0;
+    byId('open-note-view').hidden = !entries.length;
+    layer.hidden = view === 'icon';
+    layer.dataset.view = days.dataset.view = view;
+    for (const button of noteViewButtons) button.setAttribute('aria-pressed', String(button.value === view));
+    placeBubbles();
+  }
+  byId('open-note-view').addEventListener('click', () => noteViewDialog.showModal());
+  for (const button of noteViewButtons) button.addEventListener('click', () => {
+    chosenView = button.value;
+    try {
+      localStorage.setItem(noteViewKey, chosenView);
+    } catch {
+      // The choice still applies until the page is reloaded.
+    }
+    syncNoteView();
+    noteViewDialog.close();
   });
-  phone.addEventListener('change', () => {
-    showBubbles = !phone.matches;
-    syncVisibility();
-  });
+  phone.addEventListener('change', syncNoteView);
 
   function overlap(a, b, margin = 0) {
     const dx = Math.min(a.x+a.w, b.x+b.w+margin) - Math.max(a.x, b.x-margin);
@@ -282,7 +300,19 @@
   }
 
   function placeBubbles() {
-    if (!entries.length || !showBubbles) return;
+    const view = noteView();
+    if (!entries.length || view === 'icon') return;
+    if (view === 'label') {
+      // A label stays inside its own cell, so it never covers another day.
+      for (const {day,bubble} of entries) {
+        delete bubble.dataset.side;
+        bubble.style.width = day.offsetWidth - 2 + 'px';
+        bubble.style.left = day.offsetLeft + 1 + 'px';
+        bubble.style.top = day.offsetTop + day.offsetHeight - bubble.offsetHeight + 'px';
+      }
+      return;
+    }
+    for (const {bubble} of entries) bubble.style.width = '';
     const width = days.clientWidth;
     const height = days.clientHeight;
     const safeX = Math.min(12, Math.max(0,(window.innerWidth-width)/2-10));
@@ -349,6 +379,8 @@
       bubble.style.setProperty('--accent',tag?.color || '#3079eb');
       const body = el('span','speech-body');
       for (const note of list) body.append(el('span','speech-text',note.text));
+      if (list.length > 1) body.append(el('span','speech-more','+' + (list.length - 1)));
+      bubble.title = list.map(n => n.text).join('\n');
       bubble.append(body, icon('speech-tail'));
       bubble.addEventListener('click', () => openNotes(day));
       bubble.addEventListener('contextmenu', event => {
@@ -360,7 +392,7 @@
       observedBubbles.observe(bubble);
     }
     layer.replaceChildren(frag);
-    syncVisibility();
+    syncNoteView();
   }
 
   function refreshDays() {
@@ -889,7 +921,6 @@
     }
     writeState();
     markButton(noteAnchor);
-    if (!phone.matches) showBubbles = true;
     drawBubbles();
     startEditing(null);
     renderThread(!wasEditing);
@@ -948,7 +979,7 @@
 
   byId('share').addEventListener('click', () => {
     byId('scope-month').checked = true;
-    byId('share-notes').checked = false;
+    byId('share-notes').checked = true;
     byId('scope-month-label').textContent = 'Tháng ' + (current.getMonth() + 1) + ' năm ' + current.getFullYear();
     shareSend.hidden = !navigator.share;
     updateShareLink();

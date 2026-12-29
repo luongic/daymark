@@ -88,12 +88,11 @@
           <span class="mouse">Nhấp chuột phải để ghi chú</span>
           <span class="touch">Nhấn giữ ngày để ghi chú</span>
         </div>
-        <button type="button" id="toggle-notes" class="tip" hidden>
+        <button type="button" id="open-note-view" class="tip" aria-haspopup="dialog" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M2 12s3.3-7 10-7 10 7 10 7-3.3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
-            <path class="slash" d="M3 3l18 18"/>
           </svg>
-          <span id="visibility-label">Ẩn ghi chú</span>
+          <span>Kiểu ghi chú</span>
         </button>
         <button type="button" id="share" title="Chia sẻ lịch" aria-label="Chia sẻ lịch" aria-haspopup="dialog">
           <svg aria-hidden="true"><use href="#share-icon"/></svg><span>Chia sẻ</span>
@@ -205,7 +204,7 @@
     <h2 id="sharing-title">Chia sẻ lịch</h2>
     <button type="button" class="icon-button dismiss" aria-label="Đóng chia sẻ"><svg aria-hidden="true"><use href="#cross"/></svg></button>
   </div>
-  <p class="hint">Người có link xem được các ngày đã đánh dấu và tên nhãn tại thời điểm này. Link đã gửi không thu hồi được.</p>
+  <p class="hint">Người có link xem được các ngày đã đánh dấu, tên nhãn và ghi chú được kèm theo tại thời điểm này. Link đã gửi không thu hồi được.</p>
   <div class="field options" id="share-options" role="group" aria-label="Nội dung chia sẻ">
     <label><input type="radio" name="scope" value="month" id="scope-month"> <span id="scope-month-label"></span></label>
     <label><input type="radio" name="scope" value="all"> <span>Toàn bộ lịch</span></label>
@@ -219,6 +218,18 @@
   <div class="form-buttons">
     <button type="button" class="cancel" id="share-send">Gửi qua ứng dụng</button>
     <button type="button" class="primary" id="share-copy">Sao chép link</button>
+  </div>
+</dialog>
+<dialog id="note-view" class="popup" aria-labelledby="note-view-title">
+  <div class="popup-top">
+    <h2 id="note-view-title">Kiểu ghi chú</h2>
+    <button type="button" class="icon-button dismiss" aria-label="Đóng kiểu ghi chú"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <div id="note-view-list" role="group" aria-labelledby="note-view-title">
+    <button type="button" value="full"><span class="mini" aria-hidden="true"><b>8</b><i>Họp nhóm<br>lúc 9 giờ</i></span><strong>Đầy đủ</strong><small>Hiện hết nội dung</small></button>
+    <button type="button" value="line"><span class="mini" aria-hidden="true"><b>8</b><i>Họp nhóm…</i></span><strong>Một dòng</strong><small>Bong bóng nhỏ, rút gọn</small></button>
+    <button type="button" value="label"><span class="mini" aria-hidden="true"><b>8</b><i>Họp nh…</i></span><strong>Dưới ngày</strong><small>Không che ngày khác</small></button>
+    <button type="button" value="icon"><span class="mini" aria-hidden="true"><b>8</b><i><svg><use href="#bubble"/></svg></i></span><strong>Biểu tượng</strong><small>Ẩn nội dung</small></button>
   </div>
 </dialog>
 <template id="look-sample">
