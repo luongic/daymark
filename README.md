@@ -56,7 +56,7 @@ git remote add origin https://github.com/YOUR_USERNAME/daymark.git
 git push -u origin main
 ```
 
-Để chạy trên GitHub Pages, chọn nhánh `main` và thư mục `/ (root)` làm nguồn xuất bản. Các tài nguyên dùng đường dẫn tương đối nên chạy được bên dưới đường dẫn `/daymark/`.
+Để chạy trên GitHub Pages, chọn nhánh `main` và thư mục `/ (root)` làm nguồn xuất bản. Các tài nguyên dùng đường dẫn tương đối nên chạy được bên dưới đường dẫn `/daymark/`. Riêng ảnh xem trước cần địa chỉ đầy đủ: nếu bạn đưa trang lên địa chỉ khác, hãy sửa `og:url` và `og:image` trong `index.html`.
 
 ## Dữ liệu cá nhân
 
@@ -79,5 +79,6 @@ Mã nguồn giữ các khóa `dau-ngay:calendar:v2` và `dau-ngay:marks:v1` đ�
 | `calendar.css` | Bố cục lịch, ngày và kiểu chữ |
 | `tools.css` | Bảng màu, hộp thoại và bong bóng nổi |
 | `meadow.webp` | Ảnh nền |
+| `preview.jpg` | Ảnh xem trước khi gửi link qua ứng dụng chat |
 | `icon.svg` | Biểu tượng tab trình duyệt |
 | `fonts/` | Nunito Regular và Bold, kèm [giấy phép SIL Open Font License 1.1](fonts/OFL.txt) |
