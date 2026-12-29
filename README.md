@@ -38,7 +38,13 @@ Chọn **Vi**, **En** hoặc **Ko** để đổi ngôn ngữ. Trang mở bằng 
 
 ## Lịch âm
 
-Mở nút **+** rồi bấm **Lịch âm** để hiện hoặc ẩn ngày âm nhỏ dưới mỗi ngày dương. Lịch âm được ẩn sẵn, và lựa chọn được nhớ trong trình duyệt.
+Mở nút **+** rồi chọn cách hiện lịch âm. Lựa chọn được nhớ trong trình duyệt.
+
+- **Ẩn**: không hiện ngày âm. Đây là lựa chọn mặc định.
+- **Mùng 1**: chỉ hiện ở ngày đầu tháng âm, ví dụ `1/12`. Các ngày khác giữ nguyên.
+- **Mọi ngày**: hiện ngày âm nhỏ dưới mỗi ngày dương.
+
+Cách đọc ngày âm:
 
 - Mùng 1 và ngày rằm có màu đỏ. Mùng 1 và ngày đầu tháng dương hiện kèm tháng, ví dụ `1/6` là mùng 1 tháng 6. Chữ `N` nghĩa là tháng nhuận. Giao diện tiếng Anh và tiếng Hàn viết tháng trước, và đánh dấu tháng nhuận bằng `L` và `윤`.
 - Rê chuột vào một ngày để xem đầy đủ, ví dụ “Âm lịch 1 tháng 1 năm Đinh Mùi”.
@@ -97,7 +103,7 @@ git push -u origin main
 
 DayMark lưu dấu ngày, nhãn màu và ghi chú trong `localStorage` của trình duyệt. Các dữ liệu này nằm ngoài kho Git. Khi đổi tên miền, cổng hoặc trình duyệt, lịch ở địa chỉ mới sẽ có vùng lưu trữ riêng. Xóa dữ liệu trang web có thể làm mất các ghi chú đã lưu.
 
-Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`. Trạng thái bật lịch âm và ngôn ngữ nằm ở khóa `dau-ngay:lunar:v1` và `dau-ngay:language:v1`.
+Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`. Cách hiện lịch âm và ngôn ngữ nằm ở khóa `dau-ngay:lunar:v1` và `dau-ngay:language:v1`.
 
 Bản nháp ghi chú nằm trong `sessionStorage` với khóa `dau-ngay:drafts:v1`. Mỗi tab có bản nháp riêng và bản nháp mất khi đóng tab.
 

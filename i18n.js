@@ -124,6 +124,7 @@ window.DayMarkText = (() => {
     ['Đổi ảnh nền', 'Change background', '배경 바꾸기'],
     ['Đổi mẫu lịch', 'Change calendar style', '달력 스타일 바꾸기'],
     ['Lịch âm', 'Lunar dates', '음력'],
+    ['Ẩn', 'Off', '끄기'], ['Mùng 1', '1st only', '초하루만'], ['Mọi ngày', 'Every day', '매일'],
     ['Ngôn ngữ', 'Language', '언어'],
     ['Chụp ảnh lịch', 'Take a screenshot', '달력 이미지 복사'],
     ['Mẫu lịch', 'Calendar style', '달력 스타일'],

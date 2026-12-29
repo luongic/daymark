@@ -113,14 +113,17 @@
     <svg aria-hidden="true"><use href="#plus"/></svg>
   </button>
   <div id="dial-actions" role="group" aria-label="Tiện ích" hidden>
-    <div id="language" role="group" aria-label="Ngôn ngữ">
+    <div id="language" class="choices" role="group" aria-label="Ngôn ngữ">
       <button type="button" value="vi" lang="vi" aria-label="Tiếng Việt">Vi</button>
       <button type="button" value="en" lang="en" aria-label="English">En</button>
       <button type="button" value="ko" lang="ko" aria-label="한국어">Ko</button>
     </div>
-    <button type="button" id="toggle-lunar" aria-pressed="false">
-      <span>Lịch âm</span><svg aria-hidden="true"><use href="#moon"/></svg>
-    </button>
+    <div id="lunar" class="choices" role="group" aria-label="Lịch âm">
+      <svg aria-hidden="true"><use href="#moon"/></svg><span aria-hidden="true">Lịch âm</span>
+      <button type="button" value="off">Ẩn</button>
+      <button type="button" value="first">Mùng 1</button>
+      <button type="button" value="all">Mọi ngày</button>
+    </div>
     <button type="button" id="open-looks" aria-haspopup="dialog" data-closes>
       <span>Đổi mẫu lịch</span><svg aria-hidden="true"><use href="#look-icon"/></svg>
     </button>

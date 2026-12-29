@@ -4,7 +4,7 @@
   right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));
   max-width:calc(100vw - 2rem);pointer-events:none;
 }
-.dial :is(button,#language){pointer-events:auto}
+.dial :is(button,.choices){pointer-events:auto}
 #open-dial{
   flex:none;width:3.25rem;height:3.25rem;border-radius:50%;background:#246bde;color:#fff;
   box-shadow:0 4px 14px #12375466,0 1px 3px #12375433;
@@ -15,19 +15,21 @@
   position:absolute;right:0;bottom:calc(100% + .7rem);display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;
   animation:appear .15s ease-out;
 }
-#dial-actions>button,#language{
+#dial-actions>button,.choices{
   min-height:2.9rem;border-radius:1.45rem;background:#fff;color:#34557f;
   font-size:.95rem;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px #12375447,0 1px 3px #12375433;
 }
 #dial-actions>button{gap:.6rem;padding:0 .75rem 0 1.05rem}
 #dial-actions svg{width:1.4rem;height:1.4rem;stroke-width:1.85}
-#dial-actions>[aria-pressed=true]{background:#246bde;color:#fff}
-#language{display:flex;gap:.15rem;padding:.25rem}
-#language button{min-width:2.75rem;height:2.4rem;border-radius:1.2rem}
-#language [aria-pressed=true]{background:#246bde;color:#fff}
+.choices{display:flex;align-items:center;gap:.15rem;padding:.25rem}
+#lunar>svg{margin-left:.6rem;flex:none}
+#lunar>span{margin:0 .3rem 0 .35rem}
+@media(max-width:420px){#lunar>span{display:none}#lunar>svg{margin-right:.3rem}}
+.choices button{min-width:2.75rem;padding:0 .7rem;height:2.4rem;border-radius:1.2rem}
+.choices [aria-pressed=true]{background:#246bde;color:#fff}
 @media(hover:hover){
-  #open-dial:hover,#dial-actions>[aria-pressed=true]:hover{background:#1455c1}
-  #dial-actions>button:not([aria-pressed=true]):hover,#language button:not([aria-pressed=true]):hover{background:#edf5ff;color:#246bde}
+  #open-dial:hover{background:#1455c1}
+  #dial-actions>button:hover,.choices button:not([aria-pressed=true]):hover{background:#edf5ff;color:#246bde}
 }
 :is(#look-message,#capture-message):not(:empty){
   padding:.55rem .9rem;border-radius:.9rem;background:#fff;

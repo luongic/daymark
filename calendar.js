@@ -417,24 +417,26 @@
     writeState();
     renderFooter();
   }
-  // Lunar dates: a small number under each day, off until the user turns it on.
+  // Lunar dates: a small number under every day, or only where a lunar month starts.
   const lunarKey = 'dau-ngay:lunar:v1';
-  const lunarButton = byId('toggle-lunar');
-  let showLunar = false;
+  const lunarButtons = [...document.querySelectorAll('#lunar button')];
+  let lunarMode = 'off';
   try {
-    showLunar = localStorage.getItem(lunarKey) === '1';
+    const saved = localStorage.getItem(lunarKey);
+    // "1" was stored when the only choice was on or off.
+    if (saved === '1') lunarMode = 'all';
+    else if (lunarButtons.some(button => button.value === saved)) lunarMode = saved;
   } catch {
     // Lunar dates stay off.
   }
   function syncLunar() {
-    days.classList.toggle('lunar', showLunar);
-    lunarButton.setAttribute('aria-pressed', String(showLunar));
+    days.dataset.lunar = lunarMode;
+    for (const button of lunarButtons) button.setAttribute('aria-pressed', String(button.value === lunarMode));
   }
-  lunarButton.addEventListener('click', () => {
-    showLunar = !showLunar;
+  for (const button of lunarButtons) button.addEventListener('click', () => {
+    lunarMode = button.value;
     try {
-      if (showLunar) localStorage.setItem(lunarKey, '1');
-      else localStorage.removeItem(lunarKey);
+      localStorage.setItem(lunarKey, lunarMode);
     } catch {
       // The choice still applies until the page is reloaded.
     }
@@ -442,15 +444,18 @@
     drawMonth();
   });
   function addLunar(cell, date) {
-    const lunar = showLunar && DayMarkLunar.convert(date, DayMarkText.language === 'ko' ? 9 : 7);
+    const lunar = lunarMode !== 'off' && DayMarkLunar.convert(date, DayMarkText.language === 'ko' ? 9 : 7);
     if (!lunar) return '';
+    const description = DayMarkText.lunarDate(lunar);
+    if (lunarMode === 'first' && lunar.day !== 1) return description;
     // The month is shown where it is needed: at the start of a lunar or solar month.
     const withMonth = lunar.day === 1 || date.getDate() === 1;
     const text = el('span', 'lunar-day', withMonth ? DayMarkText.lunarShort(lunar) : String(lunar.day));
     text.setAttribute('aria-hidden', 'true');
     text.classList.toggle('special', lunar.day === 1 || lunar.day === 15);
+    cell.classList.add('has-lunar');
     cell.append(text);
-    return DayMarkText.lunarDate(lunar);
+    return description;
   }
   syncLunar();
 
