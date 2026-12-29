@@ -1,6 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect fill="#fff" stroke="#3174e7" stroke-width="3" x="3" y="7" width="42" height="38" rx="8"/>
-  <path d="M3 17V12Q3 6 10 6H38Q45 6 45 12V17Z" fill="#3174e7"/>
-  <path d="M14 3v8M34 3v8" stroke="#152f56" stroke-width="4" stroke-linecap="round"/>
-  <path d="m15 30 6 6 12-12" stroke="#3174e7" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#4a9df5"/><stop offset="1" stop-color="#b5e0ff"/></linearGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="15"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path fill="url(#sky)" d="M0 0h64v64H0z"/>
+    <rect x="7" y="11" width="50" height="60" rx="9" fill="#fff"/>
+    <path fill="#8fcf5a" d="M0 55Q16 48 34 54T64 51V64H0Z"/>
+    <path fill="#5fb03f" d="M0 61Q24 55 64 60V64H0Z"/>
+  </g>
+  <path d="M21 5v11M43 5v11" stroke="#22385a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M42 22.5C29 17.5 16.5 24 16.5 35.5 16.5 45 24 50 32.5 50 42 50 48 43.5 47.5 35 47 25.5 37 20.5 25 24.5" fill="none" stroke="#246bde" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m28.5 32 4.5-3.5v14" fill="none" stroke="#1e304b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
