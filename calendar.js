@@ -502,10 +502,9 @@
   // Each colored label has its own identity, even if two labels share a color.
   function renderPalette(reveal = false) {
     const frag = document.createDocumentFragment();
-    const showPencil = state.tags.length > 2;
     const toolbar = palette.parentElement;
     const solo = state.tags.length === 1;
-    toolbar.classList.toggle('compact-palette', !showPencil);
+    toolbar.classList.toggle('compact-palette', state.tags.length < 3);
     toolbar.classList.toggle('solo', solo);
     palette.hidden = solo;
     if (solo) {
@@ -523,11 +522,11 @@
       const button = el('button', 'choose');
       button.type = 'button';
       button.setAttribute('aria-pressed', String(active));
-      button.title = tagName(tag);
+      button.title = tagName(tag) + (active ? ' · Bấm để sửa nhãn' : '');
       button.append(swatch(tag.color, active), el('span', 'tag-name', tagName(tag)));
       button.addEventListener('click', () => {
         if (active) {
-          if (showPencil || !baseTag(tag.id)) editColor(tag);
+          editColor(tag);
           return;
         }
         state.active = tag.id;
@@ -536,9 +535,6 @@
         refreshDays();
       });
       item.append(button);
-      if (active && showPencil) {
-        item.append(iconButton('pencil','Sửa nhãn ' + tagName(tag), () => editColor(tag), 'edit-tag'));
-      }
       frag.append(item);
     }
     palette.replaceChildren(frag);

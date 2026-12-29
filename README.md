@@ -15,7 +15,7 @@ Mở [DayMark trên máy](http://127.0.0.1:8000/) và nhấn `Ctrl+C` trong Term
 ## Sử dụng
 
 - Bấm một ngày để đánh dấu xanh dương. Bấm lại để bỏ dấu.
-- Bấm **Thêm màu** để chọn một màu gợi ý hoặc nhập mã HEX. Khi có hai màu, bảng màu sẽ hiện. Từ ba màu, biểu tượng bút cho phép sửa nhãn màu đang chọn.
+- Bấm **Thêm màu** để chọn một màu gợi ý hoặc nhập mã HEX. Từ hai màu, bảng màu sẽ hiện. Bấm lại vào màu đang chọn để sửa nhãn, kể cả **Xanh dương**. Riêng màu này chỉ đổi được tên.
 - Để thêm nhãn thứ hai cho cùng một ngày, chọn màu khác rồi bấm vào ngày đó. Mỗi ngày chỉ được tính một lần.
 - Nhấp chuột phải hoặc nhấn giữ một ngày để viết ghi chú. Bấm bong bóng để đọc và sửa. **Ẩn ghi chú** giúp chọn các ngày nằm dưới bong bóng.
 - Trên điện thoại, bong bóng được ẩn sẵn và ngày có ghi chú hiện một biểu tượng nhỏ. Chạm biểu tượng hoặc nhấn giữ ngày để đọc và sửa, hoặc bấm **Hiện ghi chú** để xem mọi bong bóng.
