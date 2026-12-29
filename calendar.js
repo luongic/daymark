@@ -459,12 +459,39 @@
   }
   syncLunar();
 
+  // The week starts on Monday (1) until the user chooses Sunday (0).
+  const weekKey = 'dau-ngay:week-start:v1';
+  const weekButtons = [...document.querySelectorAll('#week-start button')];
+  let weekStart = 1;
+  try {
+    if (localStorage.getItem(weekKey) === '0') weekStart = 0;
+  } catch {
+    // Monday is used.
+  }
+  const columnOf = date => (date.getDay() - weekStart + 7) % 7;
+  function syncWeekStart() {
+    for (const button of weekButtons) button.setAttribute('aria-pressed', String(Number(button.value) === weekStart));
+  }
+  for (const button of weekButtons) button.addEventListener('click', () => {
+    weekStart = Number(button.value);
+    try {
+      localStorage.setItem(weekKey, button.value);
+    } catch {
+      // The choice still applies until the page is reloaded.
+    }
+    syncWeekStart();
+    drawWeek();
+    drawMonth();
+  });
+  syncWeekStart();
+
   function longAndShort([long, short]) {
     return long === short ? [long] : [el('span', 'full', long), el('span', 'brief', short)];
   }
   function drawWeek() {
-    document.querySelector('.week').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(index => {
-      const cell = el('span');
+    document.querySelector('.week').replaceChildren(...Array.from({length:7}, (_, i) => {
+      const index = (weekStart + i) % 7;
+      const cell = el('span', index ? '' : 'sunday');
       cell.append(...longAndShort(DayMarkText.weekday(index)));
       return cell;
     }));
@@ -473,7 +500,7 @@
   function drawMonth() {
     const year = current.getFullYear();
     const month = current.getMonth();
-    const offset = (current.getDay() + 6) % 7;
+    const offset = columnOf(current);
     const count = lastDay(current);
     const cells = Math.max(35, Math.ceil((offset + count) / 7) * 7);
     const monthLabel = byId('month');
@@ -505,6 +532,7 @@
       const button = template.content.firstElementChild.cloneNode(true);
       button.dataset.id = idFor(date);
       button.dataset.n = String(n);
+      button.classList.toggle('sunday', date.getDay() === 0);
       button.querySelector('.digit').textContent = n;
       button.style.setProperty('--turn', ((n * 13 + month * 7) % 25 - 12) + 'deg');
       button.dataset.label = DayMarkText.fullDate(date);
@@ -553,7 +581,7 @@
       return;
     }
     const date = new Date(current.getFullYear(), current.getMonth(), Number(button.dataset.n));
-    const col = (date.getDay() + 6) % 7;
+    const col = columnOf(date);
     const offsets = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7, Home:-col, End:6-col};
     if (event.key === 'PageUp' || event.key === 'PageDown') {
       event.preventDefault();

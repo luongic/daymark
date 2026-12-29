@@ -32,9 +32,11 @@ Mở [DayMark trên máy](http://127.0.0.1:8000/) và nhấn `Ctrl+C` trong Term
 
 ## Nút tiện ích
 
-Bấm nút **+** ở góc dưới bên phải để mở các tiện ích: ngôn ngữ, lịch âm, mẫu lịch, ảnh nền và chụp ảnh lịch. Bấm ra ngoài hoặc nhấn `Esc` để đóng.
+Bấm nút **+** ở góc dưới bên phải để mở các tiện ích: ngôn ngữ, lịch âm, ngày đầu tuần, mẫu lịch, ảnh nền và chụp ảnh lịch. Bấm ra ngoài hoặc nhấn `Esc` để đóng.
 
 Chọn **Vi**, **En** hoặc **Ko** để đổi ngôn ngữ. Trang mở bằng tiếng Việt cho đến khi bạn chọn, và lựa chọn được nhớ trong trình duyệt. Ghi chú và tên nhãn bạn tự đặt được giữ nguyên. Người nhận link chia sẻ xem lịch bằng ngôn ngữ họ đã chọn trên máy của họ.
+
+Ở dòng **Đầu tuần**, chọn **CN** hoặc **T2** để tuần bắt đầu từ Chủ nhật hoặc thứ Hai. Mặc định là thứ Hai, và lựa chọn được nhớ trong trình duyệt.
 
 ## Lịch âm
 
@@ -103,7 +105,7 @@ git push -u origin main
 
 DayMark lưu dấu ngày, nhãn màu và ghi chú trong `localStorage` của trình duyệt. Các dữ liệu này nằm ngoài kho Git. Khi đổi tên miền, cổng hoặc trình duyệt, lịch ở địa chỉ mới sẽ có vùng lưu trữ riêng. Xóa dữ liệu trang web có thể làm mất các ghi chú đã lưu.
 
-Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`. Cách hiện lịch âm và ngôn ngữ nằm ở khóa `dau-ngay:lunar:v1` và `dau-ngay:language:v1`.
+Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`. Cách hiện lịch âm, ngôn ngữ và ngày đầu tuần nằm ở khóa `dau-ngay:lunar:v1`, `dau-ngay:language:v1` và `dau-ngay:week-start:v1`.
 
 Bản nháp ghi chú nằm trong `sessionStorage` với khóa `dau-ngay:drafts:v1`. Mỗi tab có bản nháp riêng và bản nháp mất khi đóng tab.
 

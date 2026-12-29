@@ -170,7 +170,7 @@ h1 {
   padding-bottom:clamp(.7rem,1.58svh,.95rem);
   border-bottom:1px solid var(--rule);
 }
-.week > span:last-child, .day:nth-child(7n) {color:var(--sunday)}
+.week > .sunday, .day.sunday {color:var(--sunday)}
 .brief {display:none}
 :lang(ko) {word-break:keep-all}
 #days {
