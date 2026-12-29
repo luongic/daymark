@@ -34,14 +34,16 @@
   }
 
   async function drawBackdrop(context, width, height) {
-    const meadow = new Image();
-    meadow.src = './meadow.webp';
-    await meadow.decode();
-    const zoom = Math.max(width / meadow.naturalWidth, height / meadow.naturalHeight);
-    const w = meadow.naturalWidth * zoom;
-    const h = meadow.naturalHeight * zoom;
-    // Like the page: tall pictures show the flowers on the left.
-    context.drawImage(meadow, width > height ? (width - w) / 2 : 0, height - h, w, h);
+    const photo = window.DayMarkLook?.photoUrl;
+    const scenery = new Image();
+    scenery.src = photo || './meadow.webp';
+    await scenery.decode();
+    const zoom = Math.max(width / scenery.naturalWidth, height / scenery.naturalHeight);
+    const w = scenery.naturalWidth * zoom;
+    const h = scenery.naturalHeight * zoom;
+    // Like the page: photos are centered, and a tall meadow shows the flowers on the left.
+    const x = photo || width > height ? (width - w) / 2 : 0;
+    context.drawImage(scenery, x, photo ? (height - h) / 2 : height - h, w, h);
   }
 
   // Same values as the .calendar box-shadow: offset, blur, spread, color.

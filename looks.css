@@ -1,0 +1,157 @@
+/* Corner buttons */
+.corner{
+  position:fixed;z-index:1;display:flex;align-items:center;gap:.6rem;
+  left:max(1rem,env(safe-area-inset-left));bottom:max(1rem,env(safe-area-inset-bottom));
+  max-width:calc(100vw - 2rem);pointer-events:none;
+}
+.corner button{
+  pointer-events:auto;flex:none;width:2.9rem;height:2.9rem;border-radius:50%;
+  background:#fff;color:#34557f;box-shadow:0 4px 14px #12375447,0 1px 3px #12375433;
+}
+.corner svg{width:1.45rem;height:1.45rem;stroke-width:1.85}
+@media(hover:hover){.corner button:hover{background:#edf5ff;color:var(--blue)}}
+#look-message:not(:empty){
+  padding:.55rem .9rem;border-radius:.9rem;background:#fff;
+  font-size:.92rem;box-shadow:0 4px 14px #12375447;
+}
+@media(max-width:900px){.corner{position:absolute}}
+/* The margin beside the sheet is only one button wide here. */
+@media(min-width:901px) and (max-width:1099px){.corner{flex-direction:column;align-items:flex-start}}
+
+body.photo::before{background:var(--photo,none) center/cover no-repeat #b2dcff}
+
+/* Style picker */
+#looks{margin:auto auto 5rem 1rem;width:min(27rem,calc(100vw - 2rem));max-height:calc(100dvh - 6rem)}
+#looks::backdrop{background:#162c4d14}
+@media(max-width:900px){#looks{margin:auto}}
+#look-list{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:1.1rem}
+#look-list button{
+  flex-direction:column;gap:.05rem;padding:.4rem .4rem .55rem;
+  border-radius:1rem;border:2px solid transparent;line-height:1.3;
+}
+#look-list [aria-pressed=true]{border-color:var(--blue);background:#edf5ff}
+#look-list strong{margin-top:.35rem;font-size:.95rem}
+#look-list small{color:#5a6c84;font-size:.82rem}
+@media(hover:hover){#look-list button:hover{background:#edf5ff}}
+.sample{
+  --mark:2.7rem;--row:3rem;
+  display:grid;place-items:center;width:100%;height:4.6rem;pointer-events:none;
+  border-radius:.7rem;border:1px solid #dfe6ee;background:var(--paper,#fff);color:var(--ink);
+}
+.sample .day{width:3.2rem;height:3rem}
+
+/* Shared by every style except the default one. Markers are drawn with .combo:
+   --bands splits it between the day's colors, --on is a readable text color. */
+.look .calendar{color:var(--ink)}
+.look .sheet{background:var(--paper)}
+.look .calendar::before{background:var(--stack2)}
+.look .calendar::after{background:var(--stack1)}
+.look #today{background:var(--soft);color:var(--blue)}
+.look .day.marked .oval{display:none}
+.look .day.marked::before{background:none}
+.look .marked .combo{
+  display:block;position:absolute;box-shadow:none;transform:none;padding:0;
+  -webkit-mask:none;mask:none;background:var(--bands);
+}
+.look .ink .combo{animation:stamp .22s ease-out}
+@keyframes stamp{from{scale:.6;opacity:0}to{scale:1;opacity:1}}
+@media(hover:hover){
+  .look :is(.step,#clear):enabled:hover,.look #share:hover,.look #add-color:hover{background:var(--soft);color:var(--blue)}
+  .look #today:hover{background:color-mix(in srgb,var(--blue) 18%,var(--soft))}
+}
+
+/* Minimal: flat sheet, solid dots */
+.look-minimal{--ink:#20242b;--blue:#20242b;--sunday:#d0453f;--rule:#ececee;--muted:#8a9099;--paper:#fff;--soft:#f3f4f6}
+.look-minimal .binding,.look-minimal .calendar::before,.look-minimal .calendar::after{display:none}
+.look-minimal .calendar{--radius:1.1rem}
+.look-minimal .sheet{padding-top:1.9rem}
+.look-minimal .marked .combo{width:calc(var(--mark)*.8);height:calc(var(--mark)*.8);border-radius:50%}
+.look-minimal .day.marked{color:var(--on)}
+.look-minimal .day.marked::after{background:var(--on)}
+.look-minimal .day.marked.multi{color:#fff}
+.look-minimal .multi .digit{text-shadow:0 0 3px #000a,0 0 1px #0009}
+
+/* Notebook: ruled paper, punched holes, highlighter */
+.look-notebook{--ink:#2b3a55;--blue:#2f62b5;--sunday:#d64f45;--rule:#e58f8a;--muted:#6d7688;--paper:#fffdf3;--stack1:#f7f2df;--stack2:#ebe4cb;--soft:#eef1ea}
+.look-notebook .calendar{--radius:.6rem}
+.look-notebook .binding i{background:#c9d8e6;border:1px solid #cfc7ab;box-shadow:none;width:1.05rem;height:1.05rem}
+.look-notebook .binding i::before,.look-notebook .binding i::after{display:none}
+.look-notebook #days :is(.day,.spill){border-bottom:1px solid #cddcea;border-radius:0}
+.look-notebook footer{border-top-color:transparent}
+.look-notebook .marked .combo{
+  width:min(92%,calc(var(--mark)*1.25));height:calc(var(--mark)*.56);
+  border-radius:.55rem .2rem .6rem .25rem;transform:rotate(-3deg);opacity:.5;
+}
+
+/* Night: dark sheet with stars, glowing rings */
+.look-night{
+  --ink:#eaf0ff;--blue:#9cc2ff;--sunday:#ff9a94;--rule:#33415f;--muted:#a3b2cf;--soft:#2a3857;--stack1:#141d33;--stack2:#0f172a;
+  --paper:radial-gradient(circle at 12% 7%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 34% 3.5%,#cfe0ff 0 1.3px,transparent 2px),
+    radial-gradient(circle at 57% 8%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 71% 4%,#ffe9b0 0 1.6px,transparent 2.3px),
+    radial-gradient(circle at 90% 9%,#fff 0 1.2px,transparent 1.8px),linear-gradient(#1a2440,#222f50);
+}
+.look-night .binding{display:none}
+.look-night .calendar::before,.look-night .calendar::after,.look-night .sheet{box-shadow:none}
+.look-night .spill{color:#56658a}
+.look-night .step,.look-night footer,.look-night .tip,.look-night #toggle-notes,.look-night #legend:not(:empty){color:#b7c5e0}
+.look-night #clear:disabled{color:#64739a}
+.look-night .tag{border-color:#46567c;color:#c4d0e8;--tint:color-mix(in srgb,var(--color) 24%,#1f2b4a)}
+.look-night .tag.active,.look-night .tag.active.pale{background:var(--tint);border-color:var(--color);color:#fff}
+.look-night #add-color{border-color:#5b6c94;color:#b7c5e0}
+.look-night .chat-tag{background:#2a3857;color:#d5dff3}
+.look-night #shared-banner{background:#2a3857;color:#d5dff3}
+.look-night #shared-banner .cancel{color:#d5dff3}
+.look-night #shared-banner .primary{background:#9cc2ff;color:#14203a}
+.look-night #share-message:not(:empty){color:#d5dff3}
+.look-night :is(#storage,#read-error){color:#ffb3ad}
+.look-night .note-flag{background:#1f2b4a;color:#9cc2ff}
+.look-night .day.marked::before{
+  height:calc(var(--mark)*1.12);
+  background:radial-gradient(circle,color-mix(in srgb,var(--pen) 34%,transparent) 38%,transparent 70%);
+}
+.look-night .marked .combo{
+  width:calc(var(--mark)*.8);height:calc(var(--mark)*.8);border-radius:50%;padding:3px;
+  background:var(--strokes);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
+}
+@media(hover:hover){
+  .look-night .day:not(.marked):hover::before{background:#33426a}
+  .look-night .cancel:hover{background:#3a4a70;color:#fff}
+}
+
+/* Pixel: hard edges, square frames */
+.look-pixel{--ink:#2a2140;--blue:#4c3fc4;--sunday:#d43d51;--rule:#2a2140;--muted:#6a5f86;--paper:#fff6dc;--soft:#ffe3a3;--stack1:#e9c46a;--stack2:#2a2140}
+.look-pixel .calendar{--radius:0px}
+.look-pixel .sheet{outline:4px solid #2a2140;outline-offset:-4px}
+.look-pixel .calendar::after{inset:8px -8px -8px 8px;background:#2a2140}
+.look-pixel .calendar::before{display:none}
+.look-pixel .binding i{border-radius:0;background:#2a2140;box-shadow:none;width:.9rem;height:.6rem}
+.look-pixel .binding i::before{border-radius:0;background:#8d7fe8;box-shadow:none;border:3px solid #2a2140;width:.9rem;height:2.4rem}
+.look-pixel .binding i::after{display:none}
+.look-pixel :is(#today,.tag,#add-color,.day::before,#shared-banner,#shared-banner button,.step,#clear,#share){border-radius:0}
+.look-pixel .day::before{border-radius:0}
+.look-pixel :is(.digit,.spill,.week){font-family:ui-monospace,Menlo,Consolas,monospace}
+.look-pixel .tag,.look-pixel #add-color{border:2px solid #2a2140;color:#2a2140}
+.look-pixel .tag .swatch{border-radius:0}
+.look-pixel .day.marked::before{
+  height:calc(var(--mark)*.78);background:color-mix(in srgb,var(--pen) 20%,#fff);
+}
+.look-pixel .marked .combo{
+  --s:calc(var(--mark)*.86);--c:4px;width:var(--s);height:var(--s);border-radius:0;padding:4px;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
+  clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,calc(100% - var(--c)) var(--c),100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,var(--c) calc(100% - var(--c)),0 calc(100% - var(--c)),0 var(--c),var(--c) var(--c));
+}
+
+/* Sweet: pink paper, hearts */
+.look-sweet{--ink:#5b2b45;--blue:#cc3d78;--sunday:#e0526b;--rule:#f6d5e1;--muted:#a06f87;--paper:linear-gradient(#fff3f7,#fffafc 40%,#fff5f0);--stack1:#ffe3ec;--stack2:#ffcfde;--soft:#ffe3ec}
+.look-sweet .calendar{--radius:2rem}
+.look-sweet .binding i{background:#e78fb0;box-shadow:none}
+.look-sweet .binding i::before{background:linear-gradient(90deg,#e27aa1,#ffd0e0 40%,#e78fb0);box-shadow:none}
+.look-sweet .binding i::after{display:none}
+.look-sweet .spill{color:#e3bccb}
+.look-sweet .marked .combo{
+  width:calc(var(--mark)*.98);height:calc(var(--mark)*.9);margin-top:.3rem;border-radius:0;opacity:.48;
+  clip-path:polygon(50% 100%,38% 90%,24% 77%,12% 63%,4% 49%,0 35%,2% 21%,9% 9%,20% 2%,31% 1%,41% 6%,50% 16%,59% 6%,69% 1%,80% 2%,91% 9%,98% 21%,100% 35%,96% 49%,88% 63%,76% 77%,62% 90%);
+}

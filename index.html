@@ -24,6 +24,8 @@
   <link rel="preload" href="./fonts/Nunito_700Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="./calendar.css">
   <link rel="stylesheet" href="./tools.css">
+  <link rel="stylesheet" href="./looks.css">
+  <script src="./look.js" defer></script>
   <script src="./share.js" defer></script>
   <script src="./calendar.js" defer></script>
   <script src="./capture.js" defer></script>
@@ -112,6 +114,16 @@
     </div>
   </section>
 </main>
+<div class="corner">
+  <button type="button" id="open-photo" title="Đổi ảnh nền" aria-label="Đổi ảnh nền" aria-haspopup="dialog">
+    <svg aria-hidden="true"><use href="#photo-icon"/></svg>
+  </button>
+  <button type="button" id="open-looks" title="Đổi mẫu lịch" aria-label="Đổi mẫu lịch" aria-haspopup="dialog">
+    <svg aria-hidden="true"><use href="#look-icon"/></svg>
+  </button>
+  <p id="look-message" role="status"></p>
+  <input type="file" id="photo-file" accept="image/*" hidden>
+</div>
 <div class="capture">
   <button type="button" id="capture" title="Chụp ảnh lịch" aria-label="Chụp ảnh lịch và chép vào bộ nhớ tạm">
     <svg aria-hidden="true"><use href="#camera"/></svg>
@@ -209,6 +221,35 @@
     <button type="button" class="primary" id="share-copy">Sao chép link</button>
   </div>
 </dialog>
+<template id="look-sample">
+  <span class="sample" aria-hidden="true">
+    <span class="day marked" style="--pen:#3079eb;--on:white;--turn:-6deg;--bands:linear-gradient(#3079eb,#3079eb);--strokes:linear-gradient(#3079eb,#3079eb)">
+      <span class="digit">8</span><span class="combo"></span>
+      <svg class="oval" viewBox="0 0 60 55"><path d="M44 7C32 2 15 7 8 20 0 35 12 49 26 50 43 52 56 41 56 26 56 12 43 5 31 5 21 5 12 10 8 16"/></svg>
+    </span>
+  </span>
+</template>
+<dialog id="looks" class="popup" aria-labelledby="looks-title">
+  <div class="popup-top">
+    <h2 id="looks-title">Mẫu lịch</h2>
+    <button type="button" class="icon-button dismiss" aria-label="Đóng mẫu lịch"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <div id="look-list" role="group" aria-labelledby="looks-title"></div>
+  <div class="form-buttons">
+    <button type="button" class="cancel" id="look-reset">Về mặc định</button>
+  </div>
+</dialog>
+<dialog id="photo" class="popup" aria-labelledby="photo-title">
+  <div class="popup-top">
+    <h2 id="photo-title">Ảnh nền</h2>
+    <button type="button" class="icon-button dismiss" aria-label="Đóng ảnh nền"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <p class="hint">Ảnh chỉ được lưu trong trình duyệt này.</p>
+  <div class="form-buttons">
+    <button type="button" class="cancel" id="photo-reset">Về mặc định</button>
+    <button type="button" class="primary" id="photo-change">Chọn ảnh</button>
+  </div>
+</dialog>
 <dialog id="confirm" class="popup" aria-labelledby="confirm-title" aria-describedby="details">
   <h2 id="confirm-title"></h2>
   <p id="details"></p>
@@ -225,6 +266,8 @@
   <symbol id="pencil" viewBox="0 0 24 24"><path d="m15 5 4 4M4 16 16.7 3.3a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L8 20l-5 1 1-5Z"/></symbol>
   <symbol id="share-icon" viewBox="0 0 24 24"><path d="M12 15V3m-4.5 4L12 2.5 16.5 7M7 11H5.5A1.5 1.5 0 0 0 4 12.5V19.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17"/></symbol>
   <symbol id="camera" viewBox="0 0 24 24"><path d="M8.5 5.5 10 3.5h4l1.5 2H19a2.5 2.5 0 0 1 2.5 2.5v9.5A2.5 2.5 0 0 1 19 20H5a2.5 2.5 0 0 1-2.5-2.5V8A2.5 2.5 0 0 1 5 5.5Z"/><circle cx="12" cy="12.5" r="3.8"/></symbol>
+  <symbol id="photo-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="m3.5 17.5 5-4.5 3.5 3 4-4.5 4.7 4.5"/></symbol>
+  <symbol id="look-icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2.2-1 1.9-2.2-.5-1.8.5-3.3 2.4-3.3H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z"/><path d="M7.5 12h.1M9.5 7.8h.1M14.5 7.8h.1" stroke-width="2.8"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="plane" viewBox="0 0 24 24"><path d="M21 3 2.7 10.4a.6.6 0 0 0 .04 1.14l7.03 2.7 2.7 7.04a.6.6 0 0 0 1.13.03L21 3Zm0 0L9.77 14.24"/></symbol>

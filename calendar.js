@@ -237,11 +237,14 @@
     const color = tags[0]?.color || '';
     button.style.setProperty('--pen', color);
     button.style.setProperty('--hover', findTag(state.active).color);
-    if (tags.length > 1) {
+    if (tags.length) {
       const step = 100 / tags.length;
-      const segments = tags.map((t,i) => t.color+' '+i*step+'% '+(i+1)*step+'%');
-      button.style.setProperty('--strokes', 'conic-gradient(' + segments.join(',') + ')');
-    } else button.style.removeProperty('--strokes');
+      const segments = tags.map((t,i) => t.color+' '+i*step+'% '+(i+1)*step+'%').join(',');
+      const light = tags.reduce((sum, t) => sum + lightness(t.color), 0) / tags.length;
+      button.style.setProperty('--strokes', 'conic-gradient(' + segments + ')');
+      button.style.setProperty('--bands', 'linear-gradient(90deg,' + segments + ')');
+      button.style.setProperty('--on', light > 151 ? '#1e304b' : 'white');
+    } else for (const name of ['--strokes', '--bands', '--on']) button.style.removeProperty(name);
     const description = [button.dataset.label, labels.join(', '), messages.length ? messages.length+' ghi chú' : ''].filter(Boolean);
     button.setAttribute('aria-label', description.join(' · '));
     button.title = labels.join(' · ');
