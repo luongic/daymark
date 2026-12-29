@@ -120,6 +120,8 @@ window.DayMarkText = (() => {
     ['Đã thêm {n} ngày vào lịch của bạn.', ({n}) => 'Added ' + plural(n, 'day') + ' to your calendar.', '내 달력에 {n}일을 추가했습니다.'],
     ['Lịch của bạn đã có sẵn các ngày này.', 'Your calendar already has these days.', '내 달력에 이미 있는 날짜입니다.'],
     // Tools menu, styles, background, screenshot
+    ['Thông tin nhà phát triển', 'About the developer', '개발자 정보'],
+    ['Đóng thông tin', 'Close developer info', '개발자 정보 닫기'],
     ['Tiện ích', 'Tools', '도구'],
     ['Đổi ảnh nền', 'Change background', '배경 바꾸기'],
     ['Đổi nền lịch', 'Change sheet background', '달력 배경 바꾸기'],

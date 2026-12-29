@@ -38,6 +38,8 @@ Chọn **Vi**, **En** hoặc **Ko** để đổi ngôn ngữ. Trang mở bằng 
 
 Ở dòng **Đầu tuần**, chọn **CN** hoặc **T2** để tuần bắt đầu từ Chủ nhật hoặc thứ Hai. Mặc định là thứ Hai, và lựa chọn được nhớ trong trình duyệt.
 
+Nút **i** nhỏ ở góc dưới bên trái hiện thông tin nhà phát triển.
+
 ## Lịch âm
 
 Mở nút **+** rồi chọn cách hiện lịch âm. Lựa chọn được nhớ trong trình duyệt.
@@ -123,7 +125,7 @@ Mã nguồn giữ các khóa `dau-ngay:calendar:v2` và `dau-ngay:marks:v1` đ�
 | `look.js` | Đổi ảnh nền, nền lịch và mẫu lịch |
 | `looks.css` | Nút tiện ích, kiểu dáng của các mẫu lịch và cách đánh dấu |
 | `i18n.js` | Bản dịch tiếng Anh, tiếng Hàn và định dạng ngày tháng |
-| `dial.js` | Đóng, mở nút tiện ích |
+| `dial.js` | Đóng, mở nút tiện ích và hộp thông tin nhà phát triển |
 | `lunar.js` | Đổi ngày dương sang ngày âm Việt Nam hoặc Hàn Quốc |
 | `share.js` | Đóng gói lịch vào link chia sẻ và kiểm tra link khi mở |
 | `capture.js` | Chụp lịch thành ảnh PNG và chép vào bộ nhớ tạm |

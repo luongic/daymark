@@ -42,6 +42,22 @@
   main{padding-bottom:calc(5.25rem + env(safe-area-inset-bottom))}
 }
 
+/* Developer info */
+#open-about{
+  position:fixed;z-index:2;left:max(1rem,env(safe-area-inset-left));bottom:max(1rem,env(safe-area-inset-bottom));
+  width:2rem;height:2rem;border-radius:50%;background:#ffffffd9;color:#34557f;
+  font:italic 700 1.1rem/1 Georgia,"Times New Roman",serif;box-shadow:0 2px 8px #12375440;
+}
+/* A larger touch area than the visible circle */
+#open-about::before{content:"";position:absolute;inset:-.4rem}
+@media(hover:hover){#open-about:hover{background:#fff;color:#246bde}}
+@media(max-width:900px){#open-about{position:absolute}}
+#about{width:min(23rem,calc(100vw - 1.5rem))}
+#about dl{display:grid;grid-template-columns:auto 1fr;gap:.6rem .9rem;margin:1.2rem 0 0}
+#about dt{color:#5a6c84}
+#about dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+#about a{color:#205fc1;text-underline-offset:.15em}
+
 body.photo::before{background:var(--photo,none) center/cover no-repeat #b2dcff}
 
 /* Style picker */

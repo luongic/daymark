@@ -109,6 +109,7 @@
     </div>
   </section>
 </main>
+<button type="button" id="open-about" title="Thông tin nhà phát triển" aria-label="Thông tin nhà phát triển" aria-haspopup="dialog">i</button>
 <div class="dial" id="dial">
   <button type="button" id="open-dial" title="Tiện ích" aria-label="Tiện ích" aria-expanded="false" aria-controls="dial-actions">
     <svg aria-hidden="true"><use href="#plus"/></svg>
@@ -314,6 +315,16 @@
     <button type="button" class="cancel" id="photo-reset">Về mặc định</button>
     <button type="button" class="primary" id="photo-change">Chọn ảnh</button>
   </div>
+</dialog>
+<dialog id="about" class="popup" aria-labelledby="about-title">
+  <div class="popup-top">
+    <h2 id="about-title">Thông tin nhà phát triển</h2>
+    <button type="button" class="icon-button dismiss" aria-label="Đóng thông tin"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <dl>
+    <dt>Name:</dt><dd>Henley a.k.a luongic</dd>
+    <dt>GitHub:</dt><dd><a href="https://github.com/luongic" target="_blank" rel="noopener">github.com/luongic</a></dd>
+  </dl>
 </dialog>
 <dialog id="confirm" class="popup" aria-labelledby="confirm-title" aria-describedby="details">
   <h2 id="confirm-title"></h2>

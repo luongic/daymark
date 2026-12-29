@@ -1,9 +1,14 @@
-// The round "+" button opens the list of tools above it.
+// The round "+" button opens the list of tools above it. The small "i" button shows
+// who made DayMark.
 (() => {
   'use strict';
   const dial = document.getElementById('dial');
   const button = document.getElementById('open-dial');
   const actions = document.getElementById('dial-actions');
+
+  document.getElementById('open-about').addEventListener('click', () => {
+    document.getElementById('about').showModal();
+  });
 
   function toggle(open) {
     actions.hidden = !open;
