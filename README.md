@@ -32,7 +32,7 @@ Mở [DayMark trên máy](http://127.0.0.1:8000/) và nhấn `Ctrl+C` trong Term
 
 ## Nút tiện ích
 
-Bấm nút **+** ở góc dưới bên phải để mở các tiện ích: ngôn ngữ, lịch âm, ngày đầu tuần, mẫu lịch, ảnh nền và chụp ảnh lịch. Bấm ra ngoài hoặc nhấn `Esc` để đóng.
+Bấm nút **+** ở góc dưới bên phải để mở các tiện ích: ngôn ngữ, lịch âm, ngày đầu tuần, mẫu lịch, nền lịch, ảnh nền và chụp ảnh lịch. Bấm ra ngoài hoặc nhấn `Esc` để đóng.
 
 Chọn **Vi**, **En** hoặc **Ko** để đổi ngôn ngữ. Trang mở bằng tiếng Việt cho đến khi bạn chọn, và lựa chọn được nhớ trong trình duyệt. Ghi chú và tên nhãn bạn tự đặt được giữ nguyên. Người nhận link chia sẻ xem lịch bằng ngôn ngữ họ đã chọn trên máy của họ.
 
@@ -55,14 +55,15 @@ Cách đọc ngày âm:
 
 ## Ảnh nền và mẫu lịch
 
-Hai mục này nằm trong nút **+**.
+Ba mục này nằm trong nút **+**.
 
 - **Đổi ảnh nền** nhận ảnh từ máy của bạn. Ảnh lớn được thu nhỏ còn tối đa 2.560 px mỗi chiều.
+- **Đổi nền lịch** đổi màu của tấm lịch, hoặc đặt một ảnh nằm mờ dưới các ngày. Kéo **Độ đậm của ảnh** để ảnh rõ hơn hay mờ hơn. Có thể dùng cả màu và ảnh cùng lúc. Khi màu nền tối, chữ tự chuyển sang màu sáng.
 - **Đổi mẫu lịch** có sáu mẫu, mỗi mẫu có kiểu đánh dấu riêng: Lò xo (khoanh bút), Tối giản (chấm tròn), Vở kẻ (bút dạ quang), Đêm sao (vòng sáng), Pixel (khung vuông) và Ngọt ngào (trái tim).
 
-Mỗi hộp thoại có nút **Về mặc định** để quay lại nền đồng cỏ hoặc mẫu Lò xo.
+Mỗi hộp thoại có nút **Về mặc định** để quay lại nền đồng cỏ, tấm lịch ban đầu hoặc mẫu Lò xo.
 
-Ảnh chụp lịch dùng đúng nền và mẫu đang chọn. Link chia sẻ không kèm hai lựa chọn này.
+Ảnh chụp lịch dùng đúng nền và mẫu đang chọn. Link chia sẻ không kèm các lựa chọn này.
 
 ## Chia sẻ lịch
 
@@ -105,7 +106,7 @@ git push -u origin main
 
 DayMark lưu dấu ngày, nhãn màu và ghi chú trong `localStorage` của trình duyệt. Các dữ liệu này nằm ngoài kho Git. Khi đổi tên miền, cổng hoặc trình duyệt, lịch ở địa chỉ mới sẽ có vùng lưu trữ riêng. Xóa dữ liệu trang web có thể làm mất các ghi chú đã lưu.
 
-Ảnh nền được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`. Cách hiện lịch âm, ngôn ngữ và ngày đầu tuần nằm ở khóa `dau-ngay:lunar:v1`, `dau-ngay:language:v1` và `dau-ngay:week-start:v1`.
+Ảnh nền và ảnh dưới lịch được lưu trong IndexedDB (cơ sở dữ liệu `daymark`) và không được gửi đi đâu. Màu nền lịch và độ đậm của ảnh nằm ở khóa `dau-ngay:sheet:v1` trong `localStorage`. Mẫu lịch và kiểu ghi chú đang chọn nằm ở khóa `dau-ngay:look:v1` và `dau-ngay:note-view:v1` trong `localStorage`. Cách hiện lịch âm, ngôn ngữ và ngày đầu tuần nằm ở khóa `dau-ngay:lunar:v1`, `dau-ngay:language:v1` và `dau-ngay:week-start:v1`.
 
 Bản nháp ghi chú nằm trong `sessionStorage` với khóa `dau-ngay:drafts:v1`. Mỗi tab có bản nháp riêng và bản nháp mất khi đóng tab.
 
@@ -119,7 +120,7 @@ Mã nguồn giữ các khóa `dau-ngay:calendar:v2` và `dau-ngay:marks:v1` đ�
 | --- | --- |
 | `index.html` | Giao diện, hộp thoại và các biểu tượng tương tác |
 | `calendar.js` | Lịch, đánh dấu, nhãn màu, ghi chú, lưu trữ và chế độ chỉ xem |
-| `look.js` | Đổi ảnh nền và mẫu lịch |
+| `look.js` | Đổi ảnh nền, nền lịch và mẫu lịch |
 | `looks.css` | Nút tiện ích, kiểu dáng của các mẫu lịch và cách đánh dấu |
 | `i18n.js` | Bản dịch tiếng Anh, tiếng Hàn và định dạng ngày tháng |
 | `dial.js` | Đóng, mở nút tiện ích |

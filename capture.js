@@ -64,7 +64,7 @@
     }
   }
 
-  function pageImage(css, width, height, fullHeight, top) {
+  function pageImage(css, width, height, fullHeight, top, layer) {
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('width', width);
     svg.setAttribute('height', height);
@@ -74,7 +74,7 @@
     const frame = document.createElementNS(svgNS, 'foreignObject');
     for (const [name, value] of Object.entries({x:0, y:-top, width, height:fullHeight})) frame.setAttribute(name, value);
     const body = document.createElement('body');
-    body.className = document.body.className + ' capturing';
+    body.className = document.body.className + ' capturing ' + layer;
     body.style.height = fullHeight + 'px';
     body.append(document.querySelector('main').cloneNode(true), document.querySelector('.symbols').cloneNode(true));
     frame.append(body);
@@ -82,6 +82,23 @@
     const image = new Image();
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
     return image.decode().then(() => image);
+  }
+
+  async function drawSheetPhoto(context, {url, strength}, box) {
+    const photo = new Image();
+    photo.src = url;
+    await photo.decode();
+    const zoom = Math.max(box.width / photo.naturalWidth, box.height / photo.naturalHeight);
+    const w = photo.naturalWidth * zoom;
+    const h = photo.naturalHeight * zoom;
+    const radius = parseFloat(getComputedStyle(document.querySelector('.calendar')).borderTopLeftRadius);
+    context.save();
+    context.beginPath();
+    context.roundRect(box.left, box.top, box.width, box.height, radius);
+    context.clip();
+    context.globalAlpha = strength;
+    context.drawImage(photo, box.left + (box.width - w) / 2, box.top + (box.height - h) / 2, w, h);
+    context.restore();
   }
 
   async function drawWatermark(context, scale, width, height) {
@@ -138,10 +155,18 @@
     context.translate(-frame.left, -frame.top);
     drawCardShadow(context, scale, box);
     // Each slice keeps the window's size so that media queries and svh still match.
-    for (let top = 0; top < fullHeight; top += height) {
-      const image = await pageImage(css, width, height, fullHeight, top);
-      context.drawImage(image, 0, top, width, height);
+    async function drawPage(layer) {
+      for (let top = 0; top < fullHeight; top += height) {
+        const image = await pageImage(css, width, height, fullHeight, top, layer);
+        context.drawImage(image, 0, top, width, height);
+      }
     }
+    const sheetPhoto = window.DayMarkLook?.sheetPhoto;
+    if (sheetPhoto) {
+      await drawPage('capture-paper');
+      await drawSheetPhoto(context, sheetPhoto, box);
+      await drawPage('capture-ink');
+    } else await drawPage('');
     context.restore();
     await drawWatermark(context, scale, frame.width, frame.height);
     return new Promise((resolve, reject) => {

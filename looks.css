@@ -117,19 +117,6 @@ body.photo::before{background:var(--photo,none) center/cover no-repeat #b2dcff}
 }
 .look-night .binding{display:none}
 .look-night .calendar::before,.look-night .calendar::after,.look-night .sheet{box-shadow:none}
-.look-night .spill{color:#56658a}
-.look-night .step,.look-night footer,.look-night .tip,.look-night #open-note-view,.look-night #legend:not(:empty){color:#b7c5e0}
-.look-night #clear:disabled{color:#64739a}
-.look-night .tag{border-color:#46567c;color:#c4d0e8;--tint:color-mix(in srgb,var(--color) 24%,#1f2b4a)}
-.look-night .tag.active,.look-night .tag.active.pale{background:var(--tint);border-color:var(--color);color:#fff}
-.look-night #add-color{border-color:#5b6c94;color:#b7c5e0}
-.look-night .chat-tag{background:#2a3857;color:#d5dff3}
-.look-night #shared-banner{background:#2a3857;color:#d5dff3}
-.look-night #shared-banner .cancel{color:#d5dff3}
-.look-night #shared-banner .primary{background:#9cc2ff;color:#14203a}
-.look-night #share-message:not(:empty){color:#d5dff3}
-.look-night :is(#storage,#read-error){color:#ffb3ad}
-.look-night .note-flag{background:#1f2b4a;color:#9cc2ff}
 .look-night .day.marked::before{
   height:calc(var(--mark)*1.12);
   background:radial-gradient(circle,color-mix(in srgb,var(--pen) 34%,transparent) 38%,transparent 70%);
@@ -139,10 +126,6 @@ body.photo::before{background:var(--photo,none) center/cover no-repeat #b2dcff}
   background:var(--strokes);
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
-}
-@media(hover:hover){
-  .look-night .day:not(.marked):hover::before{background:#33426a}
-  .look-night .cancel:hover{background:#3a4a70;color:#fff}
 }
 
 /* Pixel: hard edges, square frames */
@@ -180,3 +163,66 @@ body.photo::before{background:var(--photo,none) center/cover no-repeat #b2dcff}
   width:calc(var(--mark)*.98);height:calc(var(--mark)*.9);margin-top:.3rem;border-radius:0;opacity:.48;
   clip-path:polygon(50% 100%,38% 90%,24% 77%,12% 63%,4% 49%,0 35%,2% 21%,9% 9%,20% 2%,31% 1%,41% 6%,50% 16%,59% 6%,69% 1%,80% 2%,91% 9%,98% 21%,100% 35%,96% 49%,88% 63%,76% 77%,62% 90%);
 }
+
+/* Sheet background: a color (--sheet) and a photo behind the days */
+.sheet{isolation:isolate}
+#sheet-photo{position:absolute;inset:0;z-index:-1;border-radius:inherit;background:center/cover no-repeat;pointer-events:none}
+#sheet-dialog{margin:auto 1rem 5rem auto;width:min(25rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 6rem)}
+#sheet-dialog::backdrop{background:#162c4d14}
+@media(max-width:900px){#sheet-dialog{margin:auto auto .75rem}}
+#sheet-colors{flex:1;margin:0}
+#sheet-strength{display:block;width:100%;height:2.2rem;margin:0;accent-color:#246bde}
+
+/* Text and controls for dark sheets: the night style, or a dark color */
+.dark{--ink:#eaf0ff;--blue:#9cc2ff;--sunday:#ff9a94;--rule:#33415f;--muted:#a3b2cf;--soft:#2a3857}
+.light{--ink:#1e304b;--blue:#246bde;--sunday:#dd4745;--rule:#e2e7ee;--muted:#66778d;--soft:#edf5ff}
+.dark .calendar,.light .calendar{color:var(--ink)}
+.dark .spill{color:#56658a}
+.dark .step,.dark footer,.dark .tip,.dark #open-note-view,.dark #legend:not(:empty){color:#b7c5e0}
+.dark #clear:disabled{color:#64739a}
+.dark .tag{border-color:#46567c;color:#c4d0e8;--tint:color-mix(in srgb,var(--color) 24%,#1f2b4a)}
+.dark .tag.active,.dark .tag.active.pale{background:var(--tint);border-color:var(--color);color:#fff}
+.dark #add-color{border-color:#5b6c94;color:#b7c5e0}
+.dark .chat-tag{background:#2a3857;color:#d5dff3}
+.dark #shared-banner{background:#2a3857;color:#d5dff3}
+.dark #shared-banner .cancel{color:#d5dff3}
+.dark #shared-banner .primary{background:#9cc2ff;color:#14203a}
+.dark #share-message:not(:empty){color:#d5dff3}
+.dark :is(#storage,#read-error){color:#ffb3ad}
+.dark .note-flag{background:#1f2b4a;color:#9cc2ff}
+@media(hover:hover){
+  .dark .day:not(.marked):hover::before{background:#33426a}
+  .dark .cancel:hover{background:#3a4a70;color:#fff}
+}
+.dark #today{background:var(--soft);color:var(--blue)}
+.dark:not(.look-night,.look-minimal,.look-notebook,.look-sweet) .day.marked::before,
+.dark:not(.look-night,.look-minimal,.look-notebook,.look-sweet) .day.marked:hover::before{background:color-mix(in srgb,var(--pen) 32%,transparent)}
+.dark:is(.look-minimal,.look-notebook,.look-sweet) .day.marked:hover::before{background:none}
+@media(hover:hover){
+  .dark :is(.step,#clear):enabled:hover,.dark #share:hover,.dark #add-color:hover{background:var(--soft);color:var(--blue)}
+}
+
+.tinted{
+  --muted:color-mix(in srgb,var(--ink) 76%,var(--sheet));--soft:color-mix(in srgb,var(--ink) 10%,var(--sheet));
+  --rule:color-mix(in srgb,var(--ink) 18%,var(--sheet));
+}
+/* Blue and red text need more contrast on colors that are neither light nor dark. */
+.mid{--muted:var(--ink)}
+.mid:not(.dark){--ink:#14233b;--blue:color-mix(in srgb,#246bde 30%,#14233b);--sunday:color-mix(in srgb,#c8201e 60%,#14233b)}
+.mid.dark{--ink:#fff;--blue:#e0ebff;--sunday:#ffd3ce}
+.tinted.look-notebook #days :is(.day,.spill){border-bottom-color:var(--rule)}
+.tinted .sheet{background:var(--sheet)}
+.tinted:not(.look-pixel) .calendar::before{background:color-mix(in srgb,var(--sheet) 82%,#5d6f88)}
+.tinted:not(.look-pixel) .calendar::after{background:color-mix(in srgb,var(--sheet) 92%,#5d6f88)}
+.tinted .spill{color:color-mix(in srgb,var(--ink) 36%,var(--sheet))}
+.tinted #today{background:var(--soft);color:var(--ink)}
+.tinted :is(.step,footer,.tip,#open-note-view,#add-color),.tinted #legend:not(:empty){color:var(--muted)}
+.tinted .tag:not(.active){color:var(--muted);border-color:color-mix(in srgb,var(--ink) 24%,var(--sheet))}
+.tinted #add-color{border-color:color-mix(in srgb,var(--ink) 40%,var(--sheet))}
+.tinted #clear:disabled{color:color-mix(in srgb,var(--ink) 50%,var(--sheet))}
+
+/* Screenshots with a sheet photo are drawn in two layers with the photo between them. */
+.capturing #sheet-photo{display:none}
+.capture-paper .sheet>*{visibility:hidden!important}
+.capture-ink .sheet{background:none!important}
+.capture-ink .calendar::before,.capture-ink .calendar::after{display:none!important}
